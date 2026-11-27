@@ -1,0 +1,199 @@
+openapi: 3.0.3
+info:
+  title: MDD — Sessions et catalogue de thèmes
+  version: 0.1.0
+paths:
+  /api/csrf:
+    get:
+      operationId: getCsrfToken
+      summary: Obtenir le jeton CSRF de la session courante
+      description: >
+        Crée une session anonyme si nécessaire. Le client conserve le cookie
+        SESSION et présente le jeton dans X-CSRF-TOKEN pour les écritures.
+        Renouveler le jeton après connexion, déconnexion ou expiration.
+      responses:
+        '200':
+          description: Jeton à conserver en mémoire par le client.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token]
+                properties:
+                  token:
+                    type: string
+  /api/session:
+    post:
+      operationId: createSession
+      summary: Ouvrir une session avec un e-mail ou un nom d’utilisateur
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [identifier, password]
+              properties:
+                identifier:
+                  type: string
+                  minLength: 1
+                  maxLength: 254
+                password:
+                  type: string
+                  format: password
+                  minLength: 1
+                  maxLength: 1024
+      responses:
+        '204':
+          description: Session authentifiée. Son identifiant et son jeton CSRF ont changé.
+          headers:
+            Set-Cookie:
+              description: >
+                Nouveau cookie SESSION, HttpOnly, Secure et SameSite=Lax,
+                valable sept jours au plus. Le serveur expire également la session
+                après 24 heures d’inactivité.
+              schema:
+                type: string
+        '400':
+          description: Requête de connexion invalide.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          description: Corps supérieur à 8192 octets.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '415':
+          description: La connexion attend du JSON.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Trop de tentatives pour cet identifiant ou cette adresse.
+          headers:
+            Retry-After:
+              description: Délai en secondes avant un nouvel essai.
+              schema:
+                type: integer
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service d’authentification indisponible.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    delete:
+      operationId: deleteSession
+      summary: Révoquer la session authentifiée courante
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      responses:
+        '204':
+          description: Session invalidée et cookie expiré.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/topics:
+    get:
+      operationId: listTopics
+      summary: Lire tous les thèmes et ses propres abonnements
+      description: >
+        Le serveur identifie le compte à partir de la session. Il renvoie tous
+        les thèmes par identifiant croissant, y compris ceux que le compte ne suit pas.
+      security:
+        - SessionCookie: []
+      responses:
+        '200':
+          description: Catalogue personnalisé. Le tableau est vide en l’absence de thèmes.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Topic'
+              example:
+                - id: 7
+                  name: Java
+                  description: Échanges autour du langage Java
+                  subscribed: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+components:
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: SESSION
+      description: Identifiant opaque de session attribué par le serveur.
+    CsrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-TOKEN
+      description: Jeton renvoyé par GET /api/csrf avec le même cookie.
+  headers:
+    NoStore:
+      description: Empêche le stockage de la réponse en cache.
+      schema:
+        type: string
+        example: no-store
+  responses:
+    Unauthorized:
+      description: Échec d’authentification ou session absente, expirée ou révoquée.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Jeton CSRF absent ou invalide pour la session.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Topic:
+      type: object
+      required: [id, name, description, subscribed]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        description:
+          type: string
+        subscribed:
+          type: boolean
+          description: Vrai si le compte authentifié est abonné au thème.
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
