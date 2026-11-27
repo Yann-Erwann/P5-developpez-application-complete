@@ -6,6 +6,9 @@
   <img class="mobile-brand" src="assets/logo_p6.png" alt="Monde de Dév">
   <h1>Se connecter</h1>
   <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="busy()">
+    @if (passwordChanged) {
+      <p class="confirmation" role="status">Mot de passe modifié. Reconnectez-vous avec votre nouveau mot de passe.</p>
+    }
     @if (accountCreated) {
       <p class="confirmation" role="status">Votre compte a été créé. Vous pouvez vous connecter.</p>
     }

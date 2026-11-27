@@ -1,6 +1,6 @@
 # P5 · Monde de Dév (MDD)
 
-MDD est le réseau social de développeurs d’ORION. Depuis l’accueil, on peut créer un compte, se connecter avec son e-mail ou son nom d’utilisateur et consulter les thèmes. Depuis les thèmes, l’icône Profil ouvre le pseudo, l’e-mail et la liste des thèmes suivis du titulaire. Sur mobile, cette icône se trouve dans le menu. La modification du profil, les changements d’abonnement et les publications constituent les prochains lots. [Maquette ordinateur et mobile](https://www.figma.com/design/ZdYicktMLu5xuwBtzmcvV4/Maquettes-MDD--desktop-et-mobile---Copy-?node-id=0-1)
+MDD est le réseau social de développeurs d’ORION. Depuis l’accueil, on peut créer un compte, se connecter avec son e-mail ou son nom d’utilisateur et consulter les thèmes. Depuis les thèmes, l’icône Profil ouvre le pseudo, l’e-mail et la liste des thèmes suivis du titulaire. Sur mobile, cette icône se trouve dans le menu. Le titulaire peut y modifier son pseudo, son e-mail et son mot de passe. Les changements d’abonnement et les publications constituent les prochains lots. [Maquette ordinateur et mobile](https://www.figma.com/design/ZdYicktMLu5xuwBtzmcvV4/Maquettes-MDD--desktop-et-mobile---Copy-?node-id=0-1)
 
 ## Démarrer le parcours
 
@@ -65,6 +65,12 @@ Ouvrir l’accueil et choisir **S’inscrire**. Saisir un nom d’utilisateur, u
 
 Si un identifiant est indisponible, vérifier les deux champs. Un nom d’utilisateur peut contenir `@`. Un e-mail et un nom d’utilisateur appartenant à deux personnes différentes doivent donc rester distincts, même si seule la casse change.
 
+## Modifier son profil
+
+Depuis **Profil**, modifier le nom d’utilisateur ou l’e-mail, puis choisir **Sauvegarder**. Le compte conserve ses abonnements et ses sessions ouvertes. Si un identifiant est déjà utilisé, le formulaire conserve la saisie pour la corriger.
+
+Pour changer le mot de passe, entrer le nouveau, confirmer le mot de passe actuel et sauvegarder. Chaque appareil devra se reconnecter. Le client appelle `PATCH /api/me` avec les seuls champs modifiés et le jeton CSRF de sa session. [Contrat et réponses HTTP](back/openapi.yaml)
+
 ## Préparer le catalogue de recette
 
 Sur une **base de démonstration neuve**, créer deux comptes fictifs via le formulaire avec les noms `alice` et `bob` et les e-mails `alice@example.test` et `bob@example.test`. Le scénario Playwright du catalogue utilise un même mot de passe pour ces deux comptes de test. Depuis la racine du dépôt, ouvrir ensuite le client SQL du conteneur.
@@ -90,7 +96,7 @@ Se connecter avec `alice`, puis avec `bob@example.test` après déconnexion. Tou
 
 ## Vérifier le projet
 
-**Backend.** Depuis `back/`, le wrapper exécute les contrôles Modulith et ArchUnit ainsi que les tests HTTP d’inscription, de CSRF, de session et de catalogue, ainsi que l’isolation du profil et des abonnements entre comptes. Il faut un moteur Docker accessible. Testcontainers lance un conteneur MySQL 8.4.13.1 éphémère avec son propre schéma, sur lequel Flyway applique les migrations. La suite peut être lancée même lorsque la démonstration Compose est arrêtée.
+**Backend.** Depuis `back/`, le wrapper exécute les contrôles Modulith et ArchUnit ainsi que les tests HTTP d’inscription, de CSRF, de session et de catalogue, ainsi que la sauvegarde du profil, les conflits entre identifiants et la révocation des sessions après changement de mot de passe. Il faut un moteur Docker accessible. Testcontainers lance un conteneur MySQL 8.4.13.1 éphémère avec son propre schéma, sur lequel Flyway applique les migrations. La suite peut être lancée même lorsque la démonstration Compose est arrêtée.
 
 ```bash
 mise exec -- sh mvnw -B clean verify
@@ -107,7 +113,7 @@ mise exec -- npm test -- --watch=false --browsers=ChromeHeadless --code-coverage
 
 Les rapports de couverture sont disponibles après exécution dans `back/target/site/jacoco/index.html` et `front/coverage/front/index.html`.
 
-**Parcours navigateur.** Utiliser les serveurs et une base Docker réservée à la recette. Le scénario d’inscription crée un compte fictif à chaque exécution sur ordinateur et mobile. Les scénarios du catalogue et du profil utilisent les comptes Alice et Bob. Le profil d’Alice affiche Java et celui de Bob affiche la liste vide. Un autre scénario intercepte la lecture du catalogue pour reproduire une erreur réseau suivie d’une liste vide. Depuis `front/`, saisir le mot de passe de recette et lancer Playwright. Les captures sont écrites dans `dist/e2e-results/`.
+**Parcours navigateur.** Utiliser les serveurs et une base Docker réservée à la recette. Le scénario d’inscription crée un compte fictif à chaque exécution sur ordinateur et mobile. Les scénarios du catalogue et du profil utilisent les comptes Alice et Bob. Le profil d’Alice affiche Java et celui de Bob affiche la liste vide. Le scénario d’édition crée son propre compte, sauvegarde deux identifiants et change le mot de passe avant de se reconnecter. Un autre scénario intercepte la lecture du catalogue pour reproduire une erreur réseau suivie d’une liste vide. Depuis `front/`, saisir le mot de passe de recette et lancer Playwright. Les captures sont écrites dans `dist/e2e-results/`.
 
 ```bash
 export MDD_E2E_ACCOUNT_A=alice MDD_E2E_ACCOUNT_B=bob@example.test

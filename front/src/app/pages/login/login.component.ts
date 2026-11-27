@@ -19,6 +19,7 @@ export class LoginComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(NonNullableFormBuilder);
 
+  readonly passwordChanged = this.router.getCurrentNavigation()?.extras.info === 'password-changed';
   readonly accountCreated = this.router.getCurrentNavigation()?.extras.info === 'account-created';
   readonly form = this.fb.group({
     identifier: ['', [Validators.required, Validators.pattern(/\S/)]],

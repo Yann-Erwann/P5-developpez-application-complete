@@ -25,13 +25,72 @@ describe('ProfileComponent', () => {
   it('displays the identity and followed topics as text once both responses arrive', () => {
     http.expectOne('/api/me').flush(identity);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('dl')).toBeNull();
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
     http.expectOne('/api/topics?subscribed=true').flush([
       { id: 2, name: 'Java', description: '<em>Langage</em>', subscribed: true },
     ]);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('dl').textContent).toContain(identity.email);
+    expect(fixture.nativeElement.querySelector('#profile-email').value).toBe(identity.email);
     expect(fixture.nativeElement.querySelector('article p').textContent).toBe('<em>Langage</em>');
+  });
+
+  function loadProfile() {
+    http.expectOne('/api/me').flush(identity);
+    http.expectOne('/api/topics?subscribed=true').flush([]);
+    fixture.detectChanges();
+    return fixture.componentInstance;
+  }
+
+  it('saves only changed fields, prevents double submits and displays the canonical profile', () => {
+    const profile = loadProfile();
+    profile.form.controls.username.setValue(' Nouveau ');
+    profile.save();
+    profile.save();
+    http.expectOne('/api/csrf').flush({ token: 'session-token' });
+    const request = http.expectOne({ method: 'PATCH', url: '/api/me' });
+    expect(request.request.headers.get('X-CSRF-TOKEN')).toBe('session-token');
+    expect(request.request.body).toEqual({ username: 'Nouveau' });
+    request.flush({ ...identity, username: 'Nouveau' });
+    expect(profile.form.controls.username.value).toBe('Nouveau');
+    expect(profile.feedback()).toContain('sauvegardé');
+    profile.save();
+    http.expectNone('/api/csrf');
+  });
+
+  it('retains the new identifier after a conflict and redirects if the session expires before retry', () => {
+    const profile = loadProfile();
+    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    profile.form.controls.email.setValue('duplicate@example.test');
+    profile.save();
+    http.expectOne('/api/csrf').flush({ token: 'first' });
+    http.expectOne('/api/me').flush({}, { status: 409, statusText: 'Conflict' });
+    expect(profile.error()).toContain('déjà utilisé');
+    expect(profile.form.controls.email.value).toBe('duplicate@example.test');
+    profile.save();
+    http.expectOne('/api/csrf').flush({ token: 'next' });
+    http.expectOne('/api/me').flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(navigate).toHaveBeenCalledWith('/login', { replaceUrl: true });
+    expect(TestBed.inject(SessionStore).status()).toBe('anonymous');
+  });
+
+  it('validates password changes and requires login after rotation', () => {
+    const profile = loadProfile();
+    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    profile.form.patchValue({ newPassword: 'court' });
+    profile.save();
+    http.expectNone('/api/csrf');
+    profile.form.patchValue({ newPassword: 'Nouveau3!', currentPassword: 'Ancien66!' });
+    profile.save();
+    http.expectOne('/api/csrf').flush({ token: 'first' });
+    http.expectOne('/api/me').flush({}, { status: 422, statusText: 'Invalid' });
+    expect(profile.error()).toContain('actuel');
+    profile.save();
+    http.expectOne('/api/csrf').flush({ token: 'second' });
+    const request = http.expectOne('/api/me');
+    expect(request.request.body).toEqual({ newPassword: 'Nouveau3!', currentPassword: 'Ancien66!' });
+    request.flush(identity);
+    expect(profile.form.controls.newPassword.value).toBe('');
+    expect(navigate).toHaveBeenCalledWith('/login', { replaceUrl: true, info: 'password-changed' });
   });
 
   it('clears incomplete data on failure and fetches both resources again on retry', () => {

@@ -1,27 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { passwordValidator, trimIdentifier, usernameValidator } from '../../session/identity.validators';
 import { RegistrationApi } from './registration.api';
-
-// Registration strips Unicode whitespace and the four extra Java whitespace controls.
-function trimIdentifier(value: string): string {
-  return value.replace(/^[\s\u001c-\u001f]+|[\s\u001c-\u001f]+$/gu, '');
-}
-
-function usernameValidator(control: AbstractControl<string>): ValidationErrors | null {
-  const username = trimIdentifier(control.value);
-  return username && [...username].length <= 64 && !/[\p{Cc}\p{Cs}]/u.test(username)
-    ? null : { username: true };
-}
-
-function passwordValidator({ value }: AbstractControl<string>): ValidationErrors | null {
-  return [...value].length >= 8 && value.length <= 1024 && !/\p{Cs}/u.test(value)
-    && /\p{Lu}/u.test(value) && /\p{Ll}/u.test(value) && /\p{Nd}/u.test(value)
-    && /[\p{P}\p{S}]/u.test(value) ? null : { password: true };
-}
 
 function retryMessage(retryAfter: string | null): string {
   const seconds = Number(retryAfter);
