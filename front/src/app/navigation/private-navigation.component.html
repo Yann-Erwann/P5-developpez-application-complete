@@ -1,0 +1,25 @@
+<header class="brand-bar">
+  <img src="assets/logo_p6.png" alt="Monde de Dév">
+  <nav class="desktop-nav" aria-label="Navigation principale">
+    <ng-container [ngTemplateOutlet]="links" />
+  </nav>
+  <button type="button" class="open-menu" aria-label="Ouvrir le menu" aria-haspopup="dialog"
+    aria-controls="navigation-menu" (click)="menu.showModal()"><span aria-hidden="true"></span></button>
+</header>
+
+<dialog #menu id="navigation-menu" aria-label="Navigation principale" (click)="$event.target === menu && menu.close()">
+  <nav class="drawer" aria-label="Menu mobile">
+    <button class="close" type="button" aria-label="Fermer le menu" (click)="menu.close()">×</button>
+    <ng-container [ngTemplateOutlet]="links" />
+  </nav>
+</dialog>
+
+<ng-template #links>
+  <button class="logout" type="button" [disabled]="loggingOut()" (click)="menu.close(); logout()">Se déconnecter</button>
+  <a routerLink="/topics" routerLinkActive="current" ariaCurrentWhenActive="page" (click)="menu.close()">Thèmes</a>
+  <a routerLink="/profile" routerLinkActive="current" #profileLink="routerLinkActive" ariaCurrentWhenActive="page"
+    class="profile-link" aria-label="Profil" (click)="menu.close()">
+    <img [src]="profileLink.isActive ? 'assets/ui/profile-user.svg' : 'assets/ui/account.svg'" alt="">
+  </a>
+</ng-template>
+@if (error()) { <p role="alert">{{ error() }}</p> }

@@ -25,7 +25,7 @@ describe('returningSessionGuard', () => {
 
   it('uses an existing server session when the application is reopened', async () => {
     const pending = checkFreshSession();
-    http.expectOne('/api/topics').flush([]);
+    http.expectOne('/api/me').flush({ id: 1, username: 'alice', email: 'alice@example.test' });
     const target = await pending;
     expect(target instanceof UrlTree && TestBed.inject(Router).serializeUrl(target)).toBe('/topics');
     expect(TestBed.inject(SessionStore).status()).toBe('authenticated');
@@ -33,7 +33,7 @@ describe('returningSessionGuard', () => {
 
   it('shows the login form when the server reports that the session expired', async () => {
     const pending = checkFreshSession();
-    http.expectOne('/api/topics').flush({}, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne('/api/me').flush({}, { status: 401, statusText: 'Unauthorized' });
     expect(await pending).toBeTrue();
     expect(TestBed.inject(SessionStore).status()).toBe('anonymous');
   });

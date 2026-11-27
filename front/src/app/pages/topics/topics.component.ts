@@ -2,13 +2,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { PrivateNavigationComponent } from '../../navigation/private-navigation.component';
 import { SessionStore } from '../../session/session.store';
 import { Topic, TopicsApi } from './topics.api';
 
 @Component({
   selector: 'app-topics',
   standalone: true,
+  imports: [PrivateNavigationComponent],
   templateUrl: './topics.component.html',
   styleUrls: ['./topics.component.scss'],
 })
@@ -20,8 +21,6 @@ export class TopicsComponent implements OnInit {
 
   readonly state = signal<'loading' | 'loaded' | 'error'>('loading');
   readonly topics = signal<Topic[]>([]);
-  readonly loggingOut = signal(false);
-  readonly logoutError = signal('');
 
   ngOnInit(): void {
     this.load();
@@ -43,23 +42,7 @@ export class TopicsComponent implements OnInit {
     });
   }
 
-  logout(): void {
-    if (this.loggingOut()) return;
-    this.loggingOut.set(true);
-    this.logoutError.set('');
-    this.session.logout().pipe(
-      takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.loggingOut.set(false)),
-    ).subscribe({
-      next: () => this.showLogin(),
-      error: (error: HttpErrorResponse) => {
-        if (error.status === 401) this.showLogin();
-        else this.logoutError.set('Déconnexion impossible. Veuillez réessayer.');
-      },
-    });
-  }
-
-  private showLogin(): void {
+  showLogin(): void {
     this.session.setStatus('anonymous');
     this.topics.set([]);
     void this.router.navigateByUrl('/login', { replaceUrl: true });

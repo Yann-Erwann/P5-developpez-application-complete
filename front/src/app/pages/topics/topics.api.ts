@@ -16,4 +16,8 @@ export class TopicsApi {
   list(): Observable<Topic[]> {
     return this.http.get<Topic[]>('/api/topics');
   }
+
+  followed(): Observable<Topic[]> {
+    return this.http.get<Topic[]>('/api/topics', { params: { subscribed: true } });
+  }
 }

@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router, UrlTree } from '@angular/router';
 import { catchError, map, Observable, of } from 'rxjs';
-import { TopicsApi } from '../pages/topics/topics.api';
+import { ProfileApi } from '../pages/profile/profile.api';
 import { SessionStore } from './session.store';
 
 export function returningSessionGuard(): boolean | UrlTree | Observable<boolean | UrlTree> {
@@ -12,7 +12,7 @@ export function returningSessionGuard(): boolean | UrlTree | Observable<boolean 
   if (session.status() === 'authenticated') return catalogUrl;
 
   // On a fresh page load only the server can confirm the HttpOnly cookie.
-  return inject(TopicsApi).list().pipe(
+  return inject(ProfileApi).current().pipe(
     map(() => {
       session.setStatus('authenticated');
       return catalogUrl;

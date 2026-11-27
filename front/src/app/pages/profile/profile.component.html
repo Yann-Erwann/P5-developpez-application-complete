@@ -1,0 +1,30 @@
+<app-private-navigation (signedOut)="showLogin()" />
+<main>
+  <h1>Profil utilisateur</h1>
+  @let profile = state();
+  @if (profile.status === 'loaded') {
+    <dl>
+      <div><dt>Nom d’utilisateur</dt><dd>{{ profile.account.username }}</dd></div>
+      <div><dt>Adresse e-mail</dt><dd>{{ profile.account.email }}</dd></div>
+    </dl>
+    <section aria-labelledby="subscriptions">
+      <h2 id="subscriptions">Abonnements</h2>
+      @if (profile.subscriptions.length) {
+        <ul>
+          @for (topic of profile.subscriptions; track topic.id) {
+            <li><article><h3>{{ topic.name }}</h3><p>{{ topic.description }}</p></article></li>
+          }
+        </ul>
+      } @else {
+        <p class="message" role="status">Vous ne suivez aucun thème pour le moment.</p>
+      }
+    </section>
+  } @else if (profile.status === 'error') {
+    <div class="message">
+      <p role="alert">Le profil n’a pas pu être chargé.</p>
+      <button type="button" (click)="load()">Réessayer</button>
+    </div>
+  } @else {
+    <p class="message" role="status">Chargement du profil…</p>
+  }
+</main>

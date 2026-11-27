@@ -1,6 +1,6 @@
 # P5 · Monde de Dév (MDD)
 
-MDD est le réseau social de développeurs d’ORION. Depuis l’accueil, on peut créer un compte, se connecter avec son e-mail ou son nom d’utilisateur et consulter les thèmes. Chaque compte voit tous les thèmes et son propre état d’abonnement. Les prochains lots couvrent le profil, les modifications d’abonnement et les publications. [Maquette ordinateur et mobile](https://www.figma.com/design/ZdYicktMLu5xuwBtzmcvV4/Maquettes-MDD--desktop-et-mobile---Copy-?node-id=0-1)
+MDD est le réseau social de développeurs d’ORION. Depuis l’accueil, on peut créer un compte, se connecter avec son e-mail ou son nom d’utilisateur et consulter les thèmes. Depuis les thèmes, l’icône Profil ouvre le pseudo, l’e-mail et la liste des thèmes suivis du titulaire. Sur mobile, cette icône se trouve dans le menu. La modification du profil, les changements d’abonnement et les publications constituent les prochains lots. [Maquette ordinateur et mobile](https://www.figma.com/design/ZdYicktMLu5xuwBtzmcvV4/Maquettes-MDD--desktop-et-mobile---Copy-?node-id=0-1)
 
 ## Démarrer le parcours
 
@@ -70,7 +70,7 @@ Si un identifiant est indisponible, vérifier les deux champs. Un nom d’utilis
 Sur une **base de démonstration neuve**, créer deux comptes fictifs via le formulaire avec les noms `alice` et `bob` et les e-mails `alice@example.test` et `bob@example.test`. Le scénario Playwright du catalogue utilise un même mot de passe pour ces deux comptes de test. Depuis la racine du dépôt, ouvrir ensuite le client SQL du conteneur.
 
 ```bash
-docker compose -f compose.yaml exec mysql sh -c 'export MYSQL_PWD="$(cat /run/secrets/mysql_app_password)"; exec mysql --protocol=TCP --host=127.0.0.1 --ssl-mode=REQUIRED --user=mdd --database=mdd'
+docker compose -f compose.yaml exec mysql sh -c 'export MYSQL_PWD="$(cat /run/secrets/mysql_app_password)"; exec mysql --default-character-set=utf8mb4 --protocol=TCP --host=127.0.0.1 --ssl-mode=REQUIRED --user=mdd --database=mdd'
 ```
 
 Insérer les thèmes et abonner Alice à Java pour obtenir deux catalogues avec des états d’abonnement différents.
@@ -90,7 +90,7 @@ Se connecter avec `alice`, puis avec `bob@example.test` après déconnexion. Tou
 
 ## Vérifier le projet
 
-**Backend.** Depuis `back/`, le wrapper exécute les contrôles Modulith et ArchUnit ainsi que les tests HTTP d’inscription, de CSRF, de session et de catalogue. Il faut un moteur Docker accessible. Testcontainers lance un conteneur MySQL 8.4.13.1 éphémère avec son propre schéma, sur lequel Flyway applique les migrations. La suite peut être lancée même lorsque la démonstration Compose est arrêtée.
+**Backend.** Depuis `back/`, le wrapper exécute les contrôles Modulith et ArchUnit ainsi que les tests HTTP d’inscription, de CSRF, de session et de catalogue, ainsi que l’isolation du profil et des abonnements entre comptes. Il faut un moteur Docker accessible. Testcontainers lance un conteneur MySQL 8.4.13.1 éphémère avec son propre schéma, sur lequel Flyway applique les migrations. La suite peut être lancée même lorsque la démonstration Compose est arrêtée.
 
 ```bash
 mise exec -- sh mvnw -B clean verify
@@ -107,7 +107,7 @@ mise exec -- npm test -- --watch=false --browsers=ChromeHeadless --code-coverage
 
 Les rapports de couverture sont disponibles après exécution dans `back/target/site/jacoco/index.html` et `front/coverage/front/index.html`.
 
-**Parcours navigateur.** Utiliser les serveurs et une base Docker réservée à la recette. Le scénario d’inscription crée un compte fictif à chaque exécution sur ordinateur et mobile. Le scénario du catalogue utilise les comptes Alice et Bob. Un autre scénario intercepte la lecture du catalogue pour reproduire une erreur réseau suivie d’une liste vide. Depuis `front/`, saisir le mot de passe de recette et lancer Playwright. Les captures sont écrites dans `dist/e2e-results/`.
+**Parcours navigateur.** Utiliser les serveurs et une base Docker réservée à la recette. Le scénario d’inscription crée un compte fictif à chaque exécution sur ordinateur et mobile. Les scénarios du catalogue et du profil utilisent les comptes Alice et Bob. Le profil d’Alice affiche Java et celui de Bob affiche la liste vide. Un autre scénario intercepte la lecture du catalogue pour reproduire une erreur réseau suivie d’une liste vide. Depuis `front/`, saisir le mot de passe de recette et lancer Playwright. Les captures sont écrites dans `dist/e2e-results/`.
 
 ```bash
 export MDD_E2E_ACCOUNT_A=alice MDD_E2E_ACCOUNT_B=bob@example.test
@@ -120,4 +120,4 @@ mise exec -- npx playwright test
 
 Pour tester uniquement l’accueil et l’inscription sur une base de recette neuve, exécuter `mise exec -- npx playwright test e2e/registration.spec.ts` depuis `front/`. Ce scénario génère ses propres identifiants.
 
-**Recette HTTP avec Postman.** Importer la collection, régler `baseUrl` sur l’origine HTTPS de la démonstration et saisir les identifiants fictifs dans des variables locales. Garder le gestionnaire de cookies actif. Après chaque `GET /api/csrf`, copier le champ `token` dans la valeur locale de `csrfToken` avant la prochaine écriture. Les sept requêtes vérifient l’accès anonyme, la connexion, le catalogue, la déconnexion et le refus de la session révoquée. [Collection Postman](back/postman/catalogue.postman_collection.json) · [Contrat OpenAPI](back/openapi.yaml) · [Conventions de contribution](CONTRIBUTING.md)
+**Recette HTTP avec Postman.** Importer la collection, régler `baseUrl` sur l’origine HTTPS de la démonstration et saisir les identifiants fictifs dans des variables locales. Garder le gestionnaire de cookies actif. Après chaque `GET /api/csrf`, copier le champ `token` dans la valeur locale de `csrfToken` avant la prochaine écriture. Les neuf requêtes vérifient l’accès anonyme, la connexion, le catalogue, le profil du titulaire, ses abonnements, la déconnexion et le refus de la session révoquée. [Collection Postman](back/postman/catalogue.postman_collection.json) · [Contrat OpenAPI](back/openapi.yaml) · [Conventions de contribution](CONTRIBUTING.md)

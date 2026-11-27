@@ -58,7 +58,7 @@ describe('TopicsComponent', () => {
     http.expectOne('/api/topics').flush([
       { id: 7, name: 'Java', description: 'Langage', subscribed: true },
     ]);
-    fixture.componentInstance.logout();
+    fixture.nativeElement.querySelector('.desktop-nav .logout').click();
     http.expectOne('/api/csrf').flush({ token: 'current-session-token' });
     const logout = http.expectOne({ url: '/api/session', method: 'DELETE' });
     expect(logout.request.headers.get('X-CSRF-TOKEN')).toBe('current-session-token');

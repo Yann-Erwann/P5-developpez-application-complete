@@ -22,6 +22,11 @@ const routes: Routes = [
     title: 'Thèmes · MDD',
     loadComponent: () => import('./pages/topics/topics.component').then(m => m.TopicsComponent),
   },
+  {
+    path: 'profile',
+    title: 'Profil · MDD',
+    loadComponent: () => import('./pages/profile/profile.component').then(m => m.ProfileComponent),
+  },
   { path: '**', redirectTo: '' },
 ];
 
