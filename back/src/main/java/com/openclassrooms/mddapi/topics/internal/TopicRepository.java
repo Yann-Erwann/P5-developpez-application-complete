@@ -3,16 +3,23 @@ package com.openclassrooms.mddapi.topics.internal;
 import java.sql.Types;
 import java.util.List;
 
+import com.openclassrooms.mddapi.topics.FollowedTopics;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
-class TopicRepository {
+class TopicRepository implements FollowedTopics {
 
     private final JdbcClient jdbc;
 
     TopicRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    @Override
+    public List<Long> idsForAccount(long accountId) {
+        return jdbc.sql("SELECT topic_id FROM mdd_subscription WHERE account_id = ?")
+                .param(accountId).query(Long.class).list();
     }
 
     boolean lockExistingTopic(long topicId) {

@@ -21,6 +21,8 @@ class ModuleArchitectureTests {
         var modules = ApplicationModules.of(MddApiApplication.class);
         assertThat(modules.getModuleByName("identity")).isPresent();
         assertThat(modules.getModuleByName("topics")).isPresent();
+        assertThat(modules.getModuleByName("publishing")).isPresent();
+        assertThat(modules.getModuleByName("feed")).isPresent();
         modules.verify();
     }
 
