@@ -1,4 +1,4 @@
-h1 {
+h1, .sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -30,24 +30,9 @@ article {
 h2, article p { margin: 0; }
 h2 { font-size: 16px; line-height: 1.3; }
 article p { font-size: 14px; line-height: 1.35; }
-.subscription {
-  display: grid;
-  place-items: center;
-  width: 167px;
-  height: 40px;
-  align-self: center;
-  margin-top: auto;
-  background: url("../../../assets/ui/unfollowed.svg") no-repeat center;
-  color: white;
-  font-weight: 700;
-}
-
-.following { background-image: url("../../../assets/ui/following.svg"); color: #141414; }
 .message { margin: 24px; }
 
 @media (max-width: 600px) {
   .topics { grid-template-columns: minmax(0, 1fr); padding: 12px 14px; gap: 10px; }
   article { padding: 16px 14px; min-height: 181px; gap: 5px; }
-  .subscription { width: 139px; background-image: url("../../../assets/ui/mobile-unfollowed.svg"); }
-  .following { background-image: url("../../../assets/ui/mobile-following.svg"); }
 }

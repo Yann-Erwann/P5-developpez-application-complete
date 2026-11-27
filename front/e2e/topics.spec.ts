@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, Page, test } from '@playwright/test';
 
 function setting(name: string): string {
@@ -19,7 +20,9 @@ async function logIn(page: Page, identifier: string, password: string): Promise<
 
 async function expectJavaSubscription(page: Page, subscribed: boolean): Promise<void> {
   const java = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Java', exact: true }) });
-  await expect(java.getByText(subscribed ? 'Déjà abonné' : 'Non abonné', { exact: true })).toBeVisible();
+  const button = java.getByRole('button', { name: subscribed ? 'Déjà abonné' : 'S’abonner', exact: true });
+  if (subscribed) await expect(button).toBeDisabled();
+  else await expect(button).toBeEnabled();
 }
 
 test('le catalogue conserve la session et isole les abonnements de deux comptes', async ({
@@ -107,4 +110,38 @@ test('une panne de lecture permet de réessayer et de voir le catalogue vide', a
   await expect(page.getByRole('article')).toHaveCount(0);
   expect(reads).toBe(2);
   await page.screenshot({ path: testInfo.outputPath('themes-vides.png'), fullPage: true });
+});
+
+test('un membre suit un thème au clavier puis le quitte depuis son profil', async ({ page, isMobile }, testInfo) => {
+  const username = 'theme-' + randomUUID();
+  const password = 'Ab9!' + randomUUID();
+  const csrf = await (await page.request.get('/api/csrf')).json();
+  const created = await page.request.post('/api/users', {
+    headers: { 'X-CSRF-TOKEN': csrf.token }, data: { username, email: username + '@example.test', password },
+  });
+  expect(created.status()).toBe(201);
+  await page.goto('/login');
+  await logIn(page, username, password);
+  const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'TypeScript', exact: true }) });
+  await card.getByRole('button', { name: 'S’abonner', exact: true }).press('Enter');
+  await expect(card.getByRole('button', { name: 'Déjà abonné' })).toBeDisabled();
+  await page.reload();
+  await expect(card.getByRole('button', { name: 'Déjà abonné' })).toBeDisabled();
+  await page.screenshot({ path: testInfo.outputPath('theme-suivi.png'), fullPage: true });
+
+  if (isMobile) await page.getByRole('button', { name: 'Ouvrir le menu' }).press('Enter');
+  await page.getByRole('link', { name: 'Profil', exact: true }).press('Enter');
+  await expect(card.getByRole('button', { name: 'Se désabonner' })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('profil-abonnement.png'), fullPage: true });
+  const draft = username + '-bis';
+  await page.getByLabel('Nom d’utilisateur', { exact: true }).fill(draft);
+  await card.getByRole('button', { name: 'Se désabonner' }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Abonnements', exact: true })).toBeFocused();
+  await expect(page.getByRole('status')).toContainText('aucun thème');
+  await expect(page.getByLabel('Nom d’utilisateur', { exact: true })).toHaveValue(draft);
+  await page.reload();
+  await expect(page.getByRole('status')).toContainText('aucun thème');
+  if (isMobile) await page.getByRole('button', { name: 'Ouvrir le menu' }).press('Enter');
+  await page.getByRole('link', { name: 'Thèmes', exact: true }).press('Enter');
+  await expect(card.getByRole('button', { name: 'S’abonner', exact: true })).toBeEnabled();
 });

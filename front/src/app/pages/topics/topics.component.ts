@@ -4,12 +4,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { PrivateNavigationComponent } from '../../navigation/private-navigation.component';
 import { SessionStore } from '../../session/session.store';
+import { SubscriptionButtonComponent } from './subscription-button.component';
 import { Topic, TopicsApi } from './topics.api';
 
 @Component({
   selector: 'app-topics',
   standalone: true,
-  imports: [PrivateNavigationComponent],
+  imports: [PrivateNavigationComponent, SubscriptionButtonComponent],
   templateUrl: './topics.component.html',
   styleUrls: ['./topics.component.scss'],
 })
@@ -21,6 +22,7 @@ export class TopicsComponent implements OnInit {
 
   readonly state = signal<'loading' | 'loaded' | 'error'>('loading');
   readonly topics = signal<Topic[]>([]);
+  readonly confirmation = signal('');
 
   ngOnInit(): void {
     this.load();
@@ -40,6 +42,11 @@ export class TopicsComponent implements OnInit {
         else this.state.set('error');
       },
     });
+  }
+
+  subscribed(followed: Topic): void {
+    this.confirmation.set('Vous suivez le thème ' + followed.name + '.');
+    this.topics.update(topics => topics.map(topic => topic.id === followed.id ? { ...topic, subscribed: true } : topic));
   }
 
   showLogin(): void {

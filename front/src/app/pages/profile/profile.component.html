@@ -34,11 +34,18 @@
       @if (feedback()) { <p role="status">{{ feedback() }}</p> }
     </form>
     <section aria-labelledby="subscriptions">
-      <h2 id="subscriptions">Abonnements</h2>
+      <h2 id="subscriptions" #subscriptionsHeading tabindex="-1">Abonnements</h2>
       @if (profile.subscriptions.length) {
         <ul>
           @for (topic of profile.subscriptions; track topic.id) {
-            <li><article><h3>{{ topic.name }}</h3><p>{{ topic.description }}</p></article></li>
+            <li>
+              <article #card>
+                <h3 [id]="'topic-' + topic.id">{{ topic.name }}</h3>
+                <p>{{ topic.description }}</p>
+                <app-subscription-button [topic]="topic" action="unsubscribe"
+                  (changed)="unsubscribed(topic.id, card, subscriptionsHeading)" (sessionExpired)="showLogin()" />
+              </article>
+            </li>
           }
         </ul>
       } @else {

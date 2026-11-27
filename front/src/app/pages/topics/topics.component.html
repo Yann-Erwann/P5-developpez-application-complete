@@ -14,15 +14,15 @@
       @if (topics().length === 0) {
         <p class="message" role="status">Aucun thème pour le moment.</p>
       } @else {
+        <span class="sr-only" role="status">{{ confirmation() }}</span>
         <ul class="topics">
           @for (topic of topics(); track topic.id) {
             <li>
               <article>
-                <h2>{{ topic.name }}</h2>
+                <h2 [id]="'topic-' + topic.id">{{ topic.name }}</h2>
                 <p>{{ topic.description }}</p>
-                <span class="subscription" [class.following]="topic.subscribed">
-                  {{ topic.subscribed ? 'Déjà abonné' : 'Non abonné' }}
-                </span>
+                <app-subscription-button [topic]="topic" action="subscribe"
+                  (changed)="subscribed(topic)" (sessionExpired)="showLogin()" />
               </article>
             </li>
           }

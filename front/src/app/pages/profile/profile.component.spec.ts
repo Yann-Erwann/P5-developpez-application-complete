@@ -93,6 +93,39 @@ describe('ProfileComponent', () => {
     expect(navigate).toHaveBeenCalledWith('/login', { replaceUrl: true, info: 'password-changed' });
   });
 
+  it('keeps the subscription on error and removes only that card after a successful retry', () => {
+    http.expectOne('/api/me').flush(identity);
+    http.expectOne('/api/topics?subscribed=true').flush([
+      { id: 1, name: 'Java', description: '', subscribed: true },
+      { id: 2, name: 'Web', description: '', subscribed: true },
+    ]);
+    fixture.detectChanges();
+    const profile = fixture.componentInstance;
+    profile.form.controls.username.setValue('Nouveau');
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('article button');
+    button.click();
+    http.expectOne('/api/csrf').flush({ token: 'first' });
+    http.expectOne('/api/me/subscriptions/1').flush({}, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('article [role="alert"]').textContent).toContain('plus disponible');
+    expect(fixture.nativeElement.querySelectorAll('article').length).toBe(2);
+
+    profile.save();
+    http.expectOne('/api/csrf').flush({ token: 'save' });
+    const save = http.expectOne({ url: '/api/me', method: 'PATCH' });
+    button.click();
+    http.expectOne('/api/csrf').flush({ token: 'remove' });
+    const remove = http.expectOne({ url: '/api/me/subscriptions/1', method: 'DELETE' });
+    expect(remove.request.headers.get('X-CSRF-TOKEN')).toBe('remove');
+    expect(remove.request.body).toBeNull();
+    remove.flush(null, { status: 204, statusText: 'No Content' });
+    save.flush({ ...identity, username: 'Nouveau' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('article').length).toBe(1);
+    expect(fixture.nativeElement.querySelector('article h3').textContent).toBe('Web');
+    expect(profile.form.controls.username.value).toBe('Nouveau');
+  });
+
   it('clears incomplete data on failure and fetches both resources again on retry', () => {
     http.expectOne('/api/me').flush(identity);
     http.expectOne('/api/topics?subscribed=true').flush({}, { status: 503, statusText: 'Unavailable' });

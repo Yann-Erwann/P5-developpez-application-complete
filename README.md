@@ -1,6 +1,6 @@
 # P5 · Monde de Dév (MDD)
 
-MDD est le réseau social de développeurs d’ORION. Depuis l’accueil, on peut créer un compte, se connecter avec son e-mail ou son nom d’utilisateur et consulter les thèmes. Depuis les thèmes, l’icône Profil ouvre le pseudo, l’e-mail et la liste des thèmes suivis du titulaire. Sur mobile, cette icône se trouve dans le menu. Le titulaire peut y modifier son pseudo, son e-mail et son mot de passe. Les changements d’abonnement et les publications constituent les prochains lots. [Maquette ordinateur et mobile](https://www.figma.com/design/ZdYicktMLu5xuwBtzmcvV4/Maquettes-MDD--desktop-et-mobile---Copy-?node-id=0-1)
+MDD est le réseau social de développeurs d’ORION. Depuis l’accueil, on peut créer un compte, se connecter avec son e-mail ou son nom d’utilisateur et consulter les thèmes. Depuis les thèmes, l’icône Profil ouvre le pseudo, l’e-mail et la liste des thèmes suivis du titulaire. Sur mobile, cette icône se trouve dans le menu. Le titulaire peut y modifier son pseudo, son e-mail et son mot de passe. Le catalogue permet de suivre un thème. Les articles et le fil d’actualité constituent les prochains lots. [Maquette ordinateur et mobile](https://www.figma.com/design/ZdYicktMLu5xuwBtzmcvV4/Maquettes-MDD--desktop-et-mobile---Copy-?node-id=0-1)
 
 ## Démarrer le parcours
 
@@ -71,6 +71,10 @@ Depuis **Profil**, modifier le nom d’utilisateur ou l’e-mail, puis choisir *
 
 Pour changer le mot de passe, entrer le nouveau, confirmer le mot de passe actuel et sauvegarder. Chaque appareil devra se reconnecter. Le client appelle `PATCH /api/me` avec les seuls champs modifiés et le jeton CSRF de sa session. [Contrat et réponses HTTP](back/openapi.yaml)
 
+## Suivre ou quitter un thème
+
+Dans **Thèmes**, choisir **S’abonner** sur la carte souhaitée. Après confirmation de l’API, le bouton devient **Déjà abonné** et se désactive. Dans **Profil → Abonnements**, choisir **Se désabonner** pour retirer la carte. Le thème redevient disponible dans le catalogue. Ces actions sont conservées au rechargement et concernent uniquement le compte connecté.
+
 ## Préparer le catalogue de recette
 
 Sur une **base de démonstration neuve**, créer deux comptes fictifs via le formulaire avec les noms `alice` et `bob` et les e-mails `alice@example.test` et `bob@example.test`. Le scénario Playwright du catalogue utilise un même mot de passe pour ces deux comptes de test. Depuis la racine du dépôt, ouvrir ensuite le client SQL du conteneur.
@@ -113,7 +117,7 @@ mise exec -- npm test -- --watch=false --browsers=ChromeHeadless --code-coverage
 
 Les rapports de couverture sont disponibles après exécution dans `back/target/site/jacoco/index.html` et `front/coverage/front/index.html`.
 
-**Parcours navigateur.** Utiliser les serveurs et une base Docker réservée à la recette. Le scénario d’inscription crée un compte fictif à chaque exécution sur ordinateur et mobile. Les scénarios du catalogue et du profil utilisent les comptes Alice et Bob. Le profil d’Alice affiche Java et celui de Bob affiche la liste vide. Le scénario d’édition crée son propre compte, sauvegarde deux identifiants et change le mot de passe avant de se reconnecter. Un autre scénario intercepte la lecture du catalogue pour reproduire une erreur réseau suivie d’une liste vide. Depuis `front/`, saisir le mot de passe de recette et lancer Playwright. Les captures sont écrites dans `dist/e2e-results/`.
+**Parcours navigateur.** Utiliser les serveurs et une base Docker réservée à la recette. Le scénario d’inscription crée un compte fictif à chaque exécution sur ordinateur et mobile. Les scénarios du catalogue et du profil utilisent les comptes Alice et Bob. Le profil d’Alice affiche Java et celui de Bob affiche la liste vide. Le scénario d’édition crée son propre compte, sauvegarde deux identifiants et change le mot de passe avant de se reconnecter. Le scénario d’abonnement utilise un compte dédié, suit TypeScript au clavier, recharge la page, se désabonne depuis le profil et revient dans le catalogue. Un autre scénario intercepte la lecture du catalogue pour reproduire une erreur réseau suivie d’une liste vide. Depuis `front/`, saisir le mot de passe de recette et lancer Playwright. Les captures sont écrites dans `dist/e2e-results/`.
 
 ```bash
 export MDD_E2E_ACCOUNT_A=alice MDD_E2E_ACCOUNT_B=bob@example.test

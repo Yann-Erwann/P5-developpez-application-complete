@@ -34,8 +34,43 @@ describe('TopicsComponent', () => {
     expect(cards.length).toBe(2);
     expect(cards[0].textContent).toContain('Déjà abonné');
     expect(cards[0].querySelector('p')?.textContent).toBe('<em>Texte</em>');
-    expect(cards[1].textContent).toContain('Non abonné');
+    expect(cards[1].textContent).toContain('S’abonner');
+    expect(cards[0].querySelector('button')?.disabled).toBeTrue();
     expect(TestBed.inject(SessionStore).status()).toBe('authenticated');
+  });
+
+  it('sends one CSRF-protected subscription and confirms it only after success', () => {
+    http.expectOne('/api/topics').flush([{ id: 8, name: 'Web', description: 'Clients HTTP', subscribed: false }]);
+    fixture.detectChanges();
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('article button');
+    button.click();
+    button.click();
+    http.expectOne('/api/csrf').flush({ token: 'write-token' });
+    const request = http.expectOne({ url: '/api/me/subscriptions/8', method: 'PUT' });
+    expect(request.request.headers.get('X-CSRF-TOKEN')).toBe('write-token');
+    expect(request.request.body).toBeNull();
+    expect(fixture.componentInstance.topics()[0].subscribed).toBeFalse();
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+    expect(button.disabled).toBeTrue();
+    expect(button.textContent).toContain('Déjà abonné');
+    expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain('Web');
+  });
+
+  it('keeps a failed subscription available for retry and redirects an expired session', () => {
+    http.expectOne('/api/topics').flush([{ id: 8, name: 'Web', description: '', subscribed: false }]);
+    fixture.detectChanges();
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('article button');
+    button.click();
+    http.expectOne('/api/csrf').flush({ token: 'first' });
+    http.expectOne('/api/me/subscriptions/8').flush({}, { status: 503, statusText: 'Unavailable' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('article [role="alert"]').textContent).toContain('réessayer');
+    expect(button.disabled).toBeFalse();
+    button.click();
+    http.expectOne('/api/csrf').flush({ token: 'next' });
+    http.expectOne('/api/me/subscriptions/8').flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(navigate).toHaveBeenCalledWith('/login', { replaceUrl: true });
   });
 
   it('distinguishes a server failure from an empty catalog after retry', () => {

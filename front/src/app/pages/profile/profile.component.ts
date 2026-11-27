@@ -7,6 +7,7 @@ import { passwordValidator, trimIdentifier, usernameValidator } from '../../sess
 import { finalize, forkJoin } from 'rxjs';
 import { PrivateNavigationComponent } from '../../navigation/private-navigation.component';
 import { SessionStore } from '../../session/session.store';
+import { SubscriptionButtonComponent } from '../topics/subscription-button.component';
 import { Topic, TopicsApi } from '../topics/topics.api';
 import { AccountProfile, ProfileApi, ProfileUpdate } from './profile.api';
 
@@ -17,7 +18,7 @@ type ProfileState =
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [PrivateNavigationComponent, ReactiveFormsModule],
+  imports: [PrivateNavigationComponent, ReactiveFormsModule, SubscriptionButtonComponent],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
@@ -90,7 +91,7 @@ export class ProfileComponent implements OnInit {
         if (newPassword) {
           this.showLogin('password-changed');
         } else {
-          this.state.set({ ...profile, account });
+          this.state.update(current => current.status === 'loaded' ? { ...current, account } : current);
           this.feedback.set('Votre profil a été sauvegardé.');
         }
       },
@@ -101,6 +102,13 @@ export class ProfileComponent implements OnInit {
         else this.error.set('La sauvegarde a échoué. Vérifiez les champs et réessayez.');
       },
     });
+  }
+
+  unsubscribed(topicId: number, card: HTMLElement, heading: HTMLElement): void {
+    if (card.contains(card.ownerDocument.activeElement)) heading.focus();
+    this.state.update(current => current.status === 'loaded'
+      ? { ...current, subscriptions: current.subscriptions.filter(topic => topic.id !== topicId) }
+      : current);
   }
 
   showLogin(info?: 'password-changed'): void {
