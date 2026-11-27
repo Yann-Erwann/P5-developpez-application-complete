@@ -15,6 +15,24 @@ class TopicRepository {
         this.jdbc = jdbc;
     }
 
+    boolean lockExistingTopic(long topicId) {
+        return jdbc.sql("SELECT id FROM mdd_topic WHERE id = ? FOR SHARE")
+                .param(topicId).query(Long.class).optional().isPresent();
+    }
+
+    void subscribe(long accountId, long topicId) {
+        jdbc.sql("""
+                INSERT INTO mdd_subscription (account_id, topic_id) VALUES (:account, :topic)
+                ON DUPLICATE KEY UPDATE topic_id = :topic
+                """)
+            .param("account", accountId).param("topic", topicId).update();
+    }
+
+    void unsubscribe(long accountId, long topicId) {
+        jdbc.sql("DELETE FROM mdd_subscription WHERE account_id = ? AND topic_id = ?")
+                .param(accountId).param(topicId).update();
+    }
+
     List<TopicSummary> listForAccount(long accountId, Boolean subscribed) {
         return jdbc.sql("""
                         SELECT t.id, t.name, t.description, s.account_id IS NOT NULL AS subscribed

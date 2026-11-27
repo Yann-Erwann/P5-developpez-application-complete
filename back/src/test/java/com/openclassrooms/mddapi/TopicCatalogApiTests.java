@@ -2,9 +2,10 @@ package com.openclassrooms.mddapi;
 
 import java.net.http.HttpResponse;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -15,7 +16,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class TopicCatalogApiTests extends SessionHttpFixture {
     private final List<Long> topics = new ArrayList<>();
-    private final Map<Long, Long> subscriptions = new HashMap<>();
 
     @Test
     void listsAllTopicsInIdOrderWithOnlyTheCurrentAccountsSubscriptions() throws Exception {
@@ -42,7 +42,6 @@ class TopicCatalogApiTests extends SessionHttpFixture {
 
     private void subscribe(long account, long topic) {
         jdbc.update("INSERT INTO mdd_subscription (account_id, topic_id) VALUES (?, ?)", account, topic);
-        subscriptions.put(account, topic);
     }
 
     @Test
@@ -67,6 +66,58 @@ class TopicCatalogApiTests extends SessionHttpFixture {
         assertProblem(call("GET", "/api/topics?subscribed=unknown", a.cookie(), null, null), 400);
     }
 
+    @Test
+    void repeatedSubscriptionsAndRemovalsAffectOnlyTheCurrentAccountAndTopic() throws Exception {
+        var alice = account();
+        var a = authenticate(alice);
+        var bob = account();
+        var b = authenticate(bob);
+        long java = createTopic("Java", "Langage Java");
+        long sql = createTopic("SQL", "Données");
+        subscribe(bob.id(), java);
+        subscribe(alice.id(), sql);
+        String path = "/api/me/subscriptions/" + java;
+        var start = new CountDownLatch(1);
+        try (var workers = Executors.newVirtualThreadPerTaskExecutor()) {
+            var first = workers.submit(() -> { start.await(); return call("PUT", path, a.cookie(), a.token(), null); });
+            var retry = workers.submit(() -> { start.await(); return call("PUT", path, a.cookie(), a.token(), null); });
+            start.countDown();
+            for (var response : List.of(first.get(), retry.get())) {
+                assertThat(response.statusCode()).isEqualTo(204);
+                assertThat(response.body()).isEmpty();
+                assertThat(response.headers().firstValue(HttpHeaders.CACHE_CONTROL)).contains("no-store");
+            }
+        }
+        String followed = "/api/topics?subscribed=true";
+        var javaCard = topic(java, "Java", "Langage Java", true);
+        var sqlCard = topic(sql, "SQL", "Données", true);
+        assertTopics(call("GET", followed, a.cookie(), null, null), List.of(javaCard, sqlCard));
+        for (int attempt = 0; attempt < 2; attempt++) {
+            var response = call("DELETE", path + "?accountId=" + bob.id(), a.cookie(), a.token(), null);
+            assertThat(response.statusCode()).isEqualTo(204);
+            assertThat(response.body()).isEmpty();
+        }
+        assertTopics(call("GET", followed, a.cookie(), null, null), List.of(sqlCard));
+        assertTopics(call("GET", followed, b.cookie(), null, null), List.of(javaCard));
+    }
+
+    @Test
+    void requiresAnAuthenticatedSessionAndCsrfAndRejectsUnknownTopicsOrUnexpectedBodies() throws Exception {
+        var guest = csrf(null);
+        var owner = authenticate(account());
+        long id = createTopic("Tests", "Recette");
+        String path = "/api/me/subscriptions/";
+        for (String method : List.of("PUT", "DELETE")) {
+            assertProblem(call(method, path + id, guest.cookie(), guest.token(), null), 401);
+            assertProblem(call(method, path + id, owner.cookie(), null, null), 403);
+            assertProblem(call(method, path + id, owner.cookie(), guest.token(), null), 403);
+            assertProblem(call(method, path + id, owner.cookie(), owner.token(), "{}"), 400);
+            assertProblem(call(method, path + "unknown", owner.cookie(), owner.token(), null), 400);
+            assertProblem(call(method, path + Long.MAX_VALUE, owner.cookie(), owner.token(), null), 404);
+        }
+        assertTopics(call("GET", "/api/topics?subscribed=true", owner.cookie(), null, null), List.of());
+    }
+
     private long createTopic(String name, String description) {
         long id = new SimpleJdbcInsert(jdbc).withTableName("mdd_topic").usingGeneratedKeyColumns("id")
             .executeAndReturnKey(Map.of("name", name, "description", description)).longValue();
@@ -87,9 +138,8 @@ class TopicCatalogApiTests extends SessionHttpFixture {
 
     @AfterEach
     void removeOwnedTopics() {
-        subscriptions.forEach((account, topic) ->
-                jdbc.update("DELETE FROM mdd_subscription WHERE account_id = ? AND topic_id = ?", account, topic));
         for (long id : topics) {
+            jdbc.update("DELETE FROM mdd_subscription WHERE topic_id = ?", id);
             jdbc.update("DELETE FROM mdd_topic WHERE id = ?", id);
         }
     }

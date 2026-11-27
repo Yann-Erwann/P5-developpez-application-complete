@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MDD — Identité, profil et catalogue de thèmes
-  version: 0.4.0
+  version: 0.5.0
 paths:
   /api/csrf:
     get:
@@ -341,6 +341,56 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /api/me/subscriptions/{topicId}:
+    parameters:
+      - name: topicId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    put:
+      operationId: subscribeToTopic
+      summary: Suivre le thème depuis le catalogue
+      description: Opération idempotente sans corps. Le compte provient de la session.
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      responses:
+        '204':
+          description: L’abonnement est dans l’état demandé. Réponse vide.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+        '400':
+          $ref: '#/components/responses/InvalidSubscriptionRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/TopicNotFound'
+    delete:
+      operationId: unsubscribeFromTopic
+      summary: Arrêter de suivre le thème depuis le profil
+      description: Opération idempotente sans corps. Le compte provient de la session.
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      responses:
+        '204':
+          description: L’abonnement est dans l’état demandé. Réponse vide.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+        '400':
+          $ref: '#/components/responses/InvalidSubscriptionRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/TopicNotFound'
 components:
   securitySchemes:
     SessionCookie:
@@ -360,6 +410,18 @@ components:
         type: string
         example: no-store
   responses:
+    InvalidSubscriptionRequest:
+      description: Identifiant non numérique ou corps de requête non vide.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TopicNotFound:
+      description: Aucun thème ne correspond à cet identifiant.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     PayloadTooLarge:
       description: Corps supérieur à 8192 octets.
       content:

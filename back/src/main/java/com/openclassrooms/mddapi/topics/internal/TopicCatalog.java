@@ -18,4 +18,17 @@ class TopicCatalog {
     List<TopicSummary> listForAccount(long accountId, Boolean subscribed) {
         return topics.listForAccount(accountId, subscribed);
     }
+
+    @Transactional
+    public boolean setSubscription(long accountId, long topicId, boolean subscribed) {
+        if (!topics.lockExistingTopic(topicId)) {
+            return false;
+        }
+        if (subscribed) {
+            topics.subscribe(accountId, topicId);
+        } else {
+            topics.unsubscribe(accountId, topicId);
+        }
+        return true;
+    }
 }

@@ -1,13 +1,14 @@
 {
   "info": {
-    "name": "MDD — Profil et lecture privée des thèmes",
+    "name": "MDD — Profil et abonnements aux thèmes",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Recette sur une base de démonstration dédiée. Renseigner identifier et password dans les valeurs locales de l’environnement Postman. Utiliser la même origine HTTPS et le gestionnaire de cookies Postman pour toutes les requêtes. Commencer avec le cookie SESSION effacé pour cet hôte. Exécuter les requêtes dans l’ordre et copier le champ token dans la valeur locale de csrfToken après chacune des deux lectures CSRF. Répéter avec le second compte pour comparer le champ subscribed sur le thème Java. Garder les valeurs partagées des identifiants et du jeton vides."
+    "description": "Recette sur une base de démonstration dédiée. Renseigner identifier et password dans les valeurs locales de l’environnement Postman. Utiliser la même origine HTTPS et le gestionnaire de cookies Postman pour toutes les requêtes. Commencer avec le cookie SESSION effacé pour cet hôte. Exécuter les requêtes dans l’ordre et copier le champ token dans la valeur locale de csrfToken après chacune des deux lectures CSRF. Choisir dans le catalogue un thème initialement non suivi et copier son id dans topicId. Le scénario le suit puis se désabonne. Répéter avec le second compte pour comparer le champ subscribed sur le thème Java. Garder les valeurs partagées des identifiants et du jeton vides."
   },
   "variable": [
     { "key": "baseUrl", "value": "https://localhost:4200", "type": "string" },
     { "key": "identifier", "value": "", "type": "string" },
     { "key": "password", "value": "", "type": "string" },
+    { "key": "topicId", "value": "", "type": "string" },
     { "key": "csrfToken", "value": "", "type": "string" }
   ],
   "item": [
@@ -49,7 +50,7 @@
       "request": {
         "method": "GET",
         "url": "{{baseUrl}}/api/csrf",
-        "description": "Attendre 200. Remplacer csrfToken par le champ JSON token de cette réponse pour la déconnexion."
+        "description": "Attendre 200. Remplacer csrfToken par le champ JSON token de cette réponse pour les écritures suivantes."
       }
     },
     {
@@ -74,6 +75,40 @@
         "method": "GET",
         "url": "{{baseUrl}}/api/topics?subscribed=true",
         "description": "Attendre 200. Avec le jeu de recette, Alice voit Java et Bob reçoit un tableau vide."
+      }
+    },
+    {
+      "name": "Suivre le thème sélectionné",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/me/subscriptions/{{topicId}}",
+        "header": [{ "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }],
+        "description": "Choisir un thème initialement non suivi. Attendre 204 avec un corps vide, y compris en répétant la requête."
+      }
+    },
+    {
+      "name": "Abonnements après ajout",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/topics?subscribed=true",
+        "description": "Attendre 200. Le tableau doit contenir le thème sélectionné une seule fois."
+      }
+    },
+    {
+      "name": "Quitter le thème sélectionné",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/me/subscriptions/{{topicId}}",
+        "header": [{ "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }],
+        "description": "Attendre 204 avec un corps vide, y compris en répétant la requête."
+      }
+    },
+    {
+      "name": "Abonnements après retrait",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/topics?subscribed=true",
+        "description": "Attendre 200. Les abonnements doivent correspondre à la liste initiale du titulaire."
       }
     },
     {
