@@ -1,0 +1,83 @@
+{
+  "info": {
+    "name": "MDD — Lecture privée des thèmes",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Recette sur une base de démonstration dédiée. Renseigner identifier et password dans les valeurs locales de l’environnement Postman. Utiliser la même origine HTTPS et le gestionnaire de cookies Postman pour toutes les requêtes. Commencer avec le cookie SESSION effacé pour cet hôte. Exécuter les requêtes dans l’ordre et copier le champ token dans la valeur locale de csrfToken après chacune des deux lectures CSRF. Répéter avec le second compte pour comparer le champ subscribed sur le thème Java. Garder les valeurs partagées des identifiants et du jeton vides."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://localhost:4200", "type": "string" },
+    { "key": "identifier", "value": "", "type": "string" },
+    { "key": "password", "value": "", "type": "string" },
+    { "key": "csrfToken", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Catalogue sans session",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/topics",
+        "description": "Attendre 401 et un corps application/problem+json."
+      }
+    },
+    {
+      "name": "Jeton avant la connexion",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/csrf",
+        "description": "Attendre 200. Postman conserve le cookie SESSION. Copier le champ JSON token de cette réponse dans csrfToken."
+      }
+    },
+    {
+      "name": "Connexion",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/session",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"identifier\": \"{{identifier}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "description": "Attendre 204 et le renouvellement du cookie SESSION. Utiliser les valeurs locales du compte de démonstration."
+      }
+    },
+    {
+      "name": "Jeton après la connexion",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/csrf",
+        "description": "Attendre 200. Remplacer csrfToken par le champ JSON token de cette réponse pour la déconnexion."
+      }
+    },
+    {
+      "name": "Catalogue du compte connecté",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/topics",
+        "description": "Attendre 200, Cache-Control avec no-store et un tableau de thèmes par id croissant. Dans le jeu de recette, subscribed vaut true pour Java avec le compte A et false avec le compte B."
+      }
+    },
+    {
+      "name": "Déconnexion",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/session",
+        "header": [
+          { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }
+        ],
+        "description": "Attendre 204 et l’expiration du cookie SESSION."
+      }
+    },
+    {
+      "name": "Catalogue après révocation",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/topics",
+        "description": "Attendre 401 et un corps application/problem+json."
+      }
+    }
+  ]
+}
