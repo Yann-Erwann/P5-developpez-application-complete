@@ -3,13 +3,15 @@ import { provideRouter } from '@angular/router';
 import { HomeComponent } from './home.component';
 
 describe('HomeComponent', () => {
-  it('links to the login screen', async () => {
+  it('links to login and registration', async () => {
     await TestBed.configureTestingModule({
       imports: [HomeComponent], providers: [provideRouter([])],
     }).compileComponents();
     const fixture = TestBed.createComponent(HomeComponent);
     fixture.detectChanges();
-    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('a');
-    expect(link.getAttribute('href')).toBe('/login');
+    const links: HTMLAnchorElement[] = Array.from(fixture.nativeElement.querySelectorAll('nav a'));
+    expect(links.map(link => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Se connecter', '/login'], ['S’inscrire', '/register'],
+    ]);
   });
 });

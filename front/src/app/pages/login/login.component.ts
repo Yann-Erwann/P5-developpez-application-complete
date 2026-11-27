@@ -11,7 +11,7 @@ import { SessionStore } from '../../session/session.store';
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './login.component.html',
-  styleUrls: ['./login.component.scss'],
+  styleUrls: ['../auth-form.scss', './login.component.scss'],
 })
 export class LoginComponent {
   private readonly session = inject(SessionStore);
@@ -19,6 +19,7 @@ export class LoginComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(NonNullableFormBuilder);
 
+  readonly accountCreated = this.router.getCurrentNavigation()?.extras.info === 'account-created';
   readonly form = this.fb.group({
     identifier: ['', [Validators.required, Validators.pattern(/\S/)]],
     password: ['', Validators.required],

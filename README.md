@@ -1,6 +1,6 @@
 # P5 · Monde de Dév (MDD)
 
-MDD est le réseau social de développeurs d’ORION. Le premier parcours permet de se connecter avec un e-mail ou un nom d’utilisateur et de consulter le catalogue des thèmes. Chaque compte voit tous les thèmes, avec son propre état d’abonnement. L’inscription, la modification des abonnements, le profil et les articles appartiennent aux lots suivants. [Maquette ordinateur et mobile](https://www.figma.com/design/ZdYicktMLu5xuwBtzmcvV4/Maquettes-MDD--desktop-et-mobile---Copy-?node-id=0-1)
+MDD est le réseau social de développeurs d’ORION. Depuis l’accueil, on peut créer un compte, se connecter avec son e-mail ou son nom d’utilisateur et consulter les thèmes. Chaque compte voit tous les thèmes et son propre état d’abonnement. Les prochains lots couvrent le profil, les modifications d’abonnement et les publications. [Maquette ordinateur et mobile](https://www.figma.com/design/ZdYicktMLu5xuwBtzmcvV4/Maquettes-MDD--desktop-et-mobile---Copy-?node-id=0-1)
 
 ## Démarrer le parcours
 
@@ -59,30 +59,24 @@ Le projet cible une démonstration pédagogique isolée. Le frontend utilise Ang
 
 Pour arrêter MySQL en conservant le volume, exécuter `docker compose -f compose.yaml stop mysql` depuis la racine. La commande `up` ci-dessus réutilise le volume et les comptes.
 
-## Préparer deux comptes de recette
+## Créer un compte
 
-Les migrations applicatives créent un schéma vide. Pour reproduire le parcours dans une **base de démonstration neuve**, choisir un mot de passe de recette et générer son hachage Argon2id. Exemple avec Bash, OpenSSL et l’outil en ligne de commande `argon2` du projet Argon2.
+Ouvrir l’accueil et choisir **S’inscrire**. Saisir un nom d’utilisateur, un e-mail et un mot de passe d’au moins huit caractères contenant une minuscule, une majuscule, un chiffre et un caractère spécial. Une fois le compte créé, se connecter avec le nom d’utilisateur ou l’e-mail pour accéder aux thèmes.
 
-```bash
-read -rsp 'Mot de passe de recette : ' MDD_E2E_PASSWORD
-printf '\n'
-printf '%s' "$MDD_E2E_PASSWORD" | argon2 "$(openssl rand -hex 16)" -id -m 14 -t 2 -p 1 -e
-```
+Si un identifiant est indisponible, vérifier les deux champs. Un nom d’utilisateur peut contenir `@`. Un e-mail et un nom d’utilisateur appartenant à deux personnes différentes doivent donc rester distincts, même si seule la casse change.
 
-Depuis la racine du dépôt, ouvrir le client SQL du conteneur.
+## Préparer le catalogue de recette
+
+Sur une **base de démonstration neuve**, créer deux comptes fictifs via le formulaire avec les noms `alice` et `bob` et les e-mails `alice@example.test` et `bob@example.test`. Le scénario Playwright du catalogue utilise un même mot de passe pour ces deux comptes de test. Depuis la racine du dépôt, ouvrir ensuite le client SQL du conteneur.
 
 ```bash
 docker compose -f compose.yaml exec mysql sh -c 'export MYSQL_PWD="$(cat /run/secrets/mysql_app_password)"; exec mysql --protocol=TCP --host=127.0.0.1 --ssl-mode=REQUIRED --user=mdd --database=mdd'
 ```
 
-Dans ce client, remplacer `<hachage Argon2id>` par la chaîne encodée obtenue. Les deux comptes fictifs partagent le mot de passe uniquement pour cet essai.
+Insérer les thèmes et abonner Alice à Java pour obtenir deux catalogues avec des états d’abonnement différents.
 
 ```sql
 START TRANSACTION;
-SET @demo_hash = '<hachage Argon2id>';
-INSERT INTO mdd_account (username, email, password_hash) VALUES
-  ('alice', 'alice@example.test', @demo_hash),
-  ('bob', 'bob@example.test', @demo_hash);
 INSERT INTO mdd_topic (name, description) VALUES
   ('Java', 'Échanges autour du langage Java.'),
   ('TypeScript', 'Partager ses pratiques de typage.');
@@ -96,7 +90,7 @@ Se connecter avec `alice`, puis avec `bob@example.test` après déconnexion. Tou
 
 ## Vérifier le projet
 
-**Backend.** Depuis `back/`, le wrapper exécute les contrôles Modulith et ArchUnit et les tests HTTP, CSRF, session et catalogue. Il faut un moteur Docker accessible. Testcontainers lance un conteneur MySQL 8.4.13.1 éphémère avec son propre schéma, sur lequel Flyway applique les migrations. La suite peut être lancée même lorsque la démonstration Compose est arrêtée.
+**Backend.** Depuis `back/`, le wrapper exécute les contrôles Modulith et ArchUnit ainsi que les tests HTTP d’inscription, de CSRF, de session et de catalogue. Il faut un moteur Docker accessible. Testcontainers lance un conteneur MySQL 8.4.13.1 éphémère avec son propre schéma, sur lequel Flyway applique les migrations. La suite peut être lancée même lorsque la démonstration Compose est arrêtée.
 
 ```bash
 mise exec -- sh mvnw -B clean verify
@@ -113,13 +107,17 @@ mise exec -- npm test -- --watch=false --browsers=ChromeHeadless --code-coverage
 
 Les rapports de couverture sont disponibles après exécution dans `back/target/site/jacoco/index.html` et `front/coverage/front/index.html`.
 
-**Parcours navigateur.** Garder les serveurs et la base de démonstration en fonctionnement. Depuis `front/`, reprendre le mot de passe de recette dans le shell, puis exécuter Playwright. Sur chaque format, le scénario à deux comptes utilise la vraie API. Un second scénario intercepte la lecture du catalogue pour reproduire une erreur réseau suivie d’une liste vide. Les captures sont écrites dans `dist/e2e-results/`.
+**Parcours navigateur.** Utiliser les serveurs et une base Docker réservée à la recette. Le scénario d’inscription crée un compte fictif à chaque exécution sur ordinateur et mobile. Le scénario du catalogue utilise les comptes Alice et Bob. Un autre scénario intercepte la lecture du catalogue pour reproduire une erreur réseau suivie d’une liste vide. Depuis `front/`, saisir le mot de passe de recette et lancer Playwright. Les captures sont écrites dans `dist/e2e-results/`.
 
 ```bash
 export MDD_E2E_ACCOUNT_A=alice MDD_E2E_ACCOUNT_B=bob@example.test
+read -rsp 'Mot de passe des comptes de recette : ' MDD_E2E_PASSWORD
+printf '\n'
 export MDD_E2E_PASSWORD
 mise exec -- npx playwright install chromium
 mise exec -- npx playwright test
 ```
+
+Pour tester uniquement l’accueil et l’inscription sur une base de recette neuve, exécuter `mise exec -- npx playwright test e2e/registration.spec.ts` depuis `front/`. Ce scénario génère ses propres identifiants.
 
 **Recette HTTP avec Postman.** Importer la collection, régler `baseUrl` sur l’origine HTTPS de la démonstration et saisir les identifiants fictifs dans des variables locales. Garder le gestionnaire de cookies actif. Après chaque `GET /api/csrf`, copier le champ `token` dans la valeur locale de `csrfToken` avant la prochaine écriture. Les sept requêtes vérifient l’accès anonyme, la connexion, le catalogue, la déconnexion et le refus de la session révoquée. [Collection Postman](back/postman/catalogue.postman_collection.json) · [Contrat OpenAPI](back/openapi.yaml) · [Conventions de contribution](CONTRIBUTING.md)

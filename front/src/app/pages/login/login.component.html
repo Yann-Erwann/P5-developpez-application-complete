@@ -1,11 +1,14 @@
 <header class="brand-bar"><img src="assets/logo_p6.png" alt="Monde de Dév"></header>
-<main class="login">
+<main class="auth-form">
   <a class="back" routerLink="/" aria-label="Retour à l’accueil">
     <img src="assets/ui/back-arrow.svg" alt="">
   </a>
   <img class="mobile-brand" src="assets/logo_p6.png" alt="Monde de Dév">
   <h1>Se connecter</h1>
   <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="busy()">
+    @if (accountCreated) {
+      <p class="confirmation" role="status">Votre compte a été créé. Vous pouvez vous connecter.</p>
+    }
     <div class="field">
       <label for="identifier">E-mail ou nom d’utilisateur</label>
       <input id="identifier" type="text" formControlName="identifier" autocomplete="username"

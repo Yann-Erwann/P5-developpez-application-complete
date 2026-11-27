@@ -6,6 +6,12 @@ import { returningSessionGuard } from './session/returning-session.guard';
 const routes: Routes = [
   { path: '', pathMatch: 'full', component: HomeComponent, title: 'Monde de Dév' },
   {
+    path: 'register',
+    title: 'Inscription · MDD',
+    canActivate: [returningSessionGuard],
+    loadComponent: () => import('./pages/register/register.component').then(m => m.RegisterComponent),
+  },
+  {
     path: 'login',
     title: 'Se connecter · MDD',
     canActivate: [returningSessionGuard],
