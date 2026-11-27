@@ -54,6 +54,10 @@ abstract class SessionHttpFixture {
         return new Account(id, username, email, password);
     }
 
+    void trackCreatedAccount(long id) {
+        accounts.add(id);
+    }
+
     HttpResponse<String> call(String method, String path, String cookie, String token, String body) throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
             .timeout(Duration.ofSeconds(15));

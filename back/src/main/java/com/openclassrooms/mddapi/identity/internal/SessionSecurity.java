@@ -43,6 +43,11 @@ class SessionSecurity {
     }
 
     @Bean
+    RegistrationAttempts registrationAttempts() {
+        return new RegistrationAttempts(Ticker.systemTicker());
+    }
+
+    @Bean
     CookieSerializer cookieSerializer() {
         var cookie = new DefaultCookieSerializer();
         cookie.setCookiePath("/");
@@ -85,6 +90,7 @@ class SessionSecurity {
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/csrf").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/users").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(errors -> errors
                 .authenticationEntryPoint((request, response, cause) -> problems.write(response, HttpStatus.UNAUTHORIZED))
