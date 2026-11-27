@@ -9,6 +9,9 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import com.openclassrooms.mddapi.identity.AccountPrincipal;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 final class SessionLifetime extends OncePerRequestFilter {
@@ -17,7 +20,12 @@ final class SessionLifetime extends OncePerRequestFilter {
 
     private final Clock clock;
 
-    SessionLifetime(Clock clock) {
+    private final AccountRepository accounts;
+    private final SecurityContextLogoutHandler logout;
+
+    SessionLifetime(Clock clock, AccountRepository accounts, SecurityContextLogoutHandler logout) {
+        this.accounts = accounts;
+        this.logout = logout;
         this.clock = clock;
     }
 
@@ -29,8 +37,11 @@ final class SessionLifetime extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws IOException, ServletException {
         var session = request.getSession(false);
-        if (session != null && session.getAttribute(DEADLINE) instanceof Long deadline && clock.millis() >= deadline) {
-            session.invalidate();
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean expired = session != null && session.getAttribute(DEADLINE) instanceof Long deadline && clock.millis() >= deadline;
+        if (expired || (authentication != null && authentication.getPrincipal() instanceof AccountPrincipal principal
+                && !accounts.hasCredentialVersion(principal.accountId(), principal.credentialVersion()))) {
+            logout.logout(request, response, authentication);
         }
         chain.doFilter(request, response);
     }

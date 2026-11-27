@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MDD — Identité, profil et catalogue de thèmes
-  version: 0.3.0
+  version: 0.4.0
 paths:
   /api/csrf:
     get:
@@ -214,21 +214,93 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: false
-                required: [id, email, username]
-                properties:
-                  id:
-                    type: integer
-                    format: int64
-                  email:
-                    type: string
-                    format: email
-                  username:
-                    type: string
+                $ref: '#/components/schemas/Profile'
               example: {id: 17, email: camille@example.test, username: camille}
         '401':
           $ref: '#/components/responses/Unauthorized'
+    patch:
+      operationId: updateCurrentProfile
+      summary: Modifier le profil du titulaire de la session
+      description: >-
+        Envoyer uniquement les champs à modifier. Fournir le mot de passe actuel
+        avec le nouveau. Toute modification du mot de passe révoque les sessions
+        du compte, y compris la session en cours. Une modification des identifiants
+        conserve les sessions et applique les règles d’unicité de l’inscription.
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              oneOf:
+                - required: [currentPassword, newPassword]
+                - not:
+                    anyOf:
+                      - required: [currentPassword]
+                      - required: [newPassword]
+              properties:
+                username:
+                  type: string
+                  minLength: 1
+                  maxLength: 64
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                currentPassword:
+                  type: string
+                  format: password
+                  writeOnly: true
+                  minLength: 1
+                  maxLength: 1024
+                newPassword:
+                  type: string
+                  format: password
+                  writeOnly: true
+                  minLength: 8
+                  maxLength: 1024
+                  description: Même politique de complexité que pour l’inscription.
+      responses:
+        '200':
+          description: Profil sauvegardé.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          description: Champs invalides ou absents, mot de passe actuel ou nouveau manquant.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Identifiant déjà pris par un autre compte.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/JsonRequired'
+        '422':
+          description: Le mot de passe actuel est incorrect.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/topics:
     get:
       operationId: listTopics
@@ -313,6 +385,19 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:
+    Profile:
+      type: object
+      additionalProperties: false
+      required: [id, email, username]
+      properties:
+        id:
+          type: integer
+          format: int64
+        email:
+          type: string
+          format: email
+        username:
+          type: string
     Topic:
       type: object
       required: [id, name, description, subscribed]

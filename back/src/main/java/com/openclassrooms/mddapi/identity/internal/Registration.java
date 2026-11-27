@@ -15,16 +15,14 @@ record Registration(String username, String email, String password) {
     static Optional<Registration> validate(String username, String email, String password) {
         username = trimIdentifier(username);
         email = trimIdentifier(email);
-        if (username.isEmpty() || username.codePointCount(0, username.length()) > 64
-                || INVALID_USERNAME.matcher(username).find() || email.length() > 254 || !EMAIL.matcher(email).matches()
-                || !validPassword(password)) {
+        if (!validUsername(username) || !validEmail(email) || !validPassword(password)) {
             return Optional.empty();
         }
         return Optional.of(new Registration(username, email, password));
     }
 
     // Match whitespace stripped by either the browser or the Java login filter.
-    private static String trimIdentifier(String value) {
+    static String trimIdentifier(String value) {
         int start = 0;
         int end = value.length();
         while (start < end && isIdentifierSpace(value.charAt(start))) {
@@ -40,7 +38,16 @@ record Registration(String username, String email, String password) {
         return Character.isWhitespace(c) || Character.isSpaceChar(c) || c == '\uFEFF';
     }
 
-    private static boolean validPassword(String password) {
+    static boolean validUsername(String username) {
+        return !username.isEmpty() && username.codePointCount(0, username.length()) <= 64
+                && !INVALID_USERNAME.matcher(username).find();
+    }
+
+    static boolean validEmail(String email) {
+        return email.length() <= 254 && EMAIL.matcher(email).matches();
+    }
+
+    static boolean validPassword(String password) {
         return password.length() <= 1024 && password.codePointCount(0, password.length()) >= 8
                 && password.codePoints().anyMatch(Character::isDigit)
                 && password.codePoints().anyMatch(c -> Character.getType(c) == Character.LOWERCASE_LETTER)

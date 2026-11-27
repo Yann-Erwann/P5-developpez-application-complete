@@ -22,12 +22,13 @@ class AccountDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String identifier) {
         var accounts = jdbc.sql("""
-                SELECT id, password_hash FROM mdd_account
+                SELECT id, password_hash, credential_version FROM mdd_account
                 WHERE username = :identifier OR email = :identifier
                 LIMIT 2
                 """)
             .param("identifier", identifier)
-            .query((row, number) -> new Account(row.getLong("id"), row.getString("password_hash")))
+            .query((row, number) -> new Account(row.getLong("id"), row.getString("password_hash"),
+                    row.getLong("credential_version")))
             .list();
         if (accounts.size() != 1) {
             throw new UsernameNotFoundException("Unknown or ambiguous account");
@@ -40,8 +41,16 @@ class AccountDetailsService implements UserDetailsService {
         @Serial
         private static final long serialVersionUID = 1L;
 
-        Account(long id, String hash) {
+        private final long credentialVersion;
+
+        Account(long id, String hash, long credentialVersion) {
             super(Long.toString(id), hash, List.of());
+            this.credentialVersion = credentialVersion;
+        }
+
+        @Override
+        public long credentialVersion() {
+            return credentialVersion;
         }
 
         @Override

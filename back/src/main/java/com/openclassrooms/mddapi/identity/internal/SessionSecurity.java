@@ -65,14 +65,14 @@ class SessionSecurity {
 
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http, AccountDetailsService accounts, PasswordEncoder encoder,
-            ObjectMapper json, Clock clock) throws Exception {
+            ObjectMapper json, Clock clock, AccountRepository repository, SecurityContextLogoutHandler logout) throws Exception {
         var provider = new DaoAuthenticationProvider(accounts);
         provider.setPasswordEncoder(encoder);
         var problems = new ApiProblems(json);
         var login = new JsonLoginFilter(new ProviderManager(provider), json, problems, new LoginAttempts(Ticker.systemTicker()));
         var csrf = new HttpSessionCsrfTokenRepository();
         var contexts = new HttpSessionSecurityContextRepository();
-        var lifetime = new SessionLifetime(clock);
+        var lifetime = new SessionLifetime(clock, repository, logout);
         login.setSecurityContextRepository(contexts);
         login.setSessionAuthenticationStrategy(new CompositeSessionAuthenticationStrategy(List.of(
                 new ChangeSessionIdAuthenticationStrategy(), new CsrfAuthenticationStrategy(csrf))));
@@ -95,7 +95,7 @@ class SessionSecurity {
             .exceptionHandling(errors -> errors
                 .authenticationEntryPoint((request, response, cause) -> problems.write(response, HttpStatus.UNAUTHORIZED))
                 .accessDeniedHandler((request, response, cause) -> problems.write(response, HttpStatus.FORBIDDEN)))
-            .addFilterBefore(lifetime, SecurityContextHolderFilter.class)
+            .addFilterAfter(lifetime, SecurityContextHolderFilter.class)
             .addFilterAt(login, UsernamePasswordAuthenticationFilter.class)
             .build();
     }

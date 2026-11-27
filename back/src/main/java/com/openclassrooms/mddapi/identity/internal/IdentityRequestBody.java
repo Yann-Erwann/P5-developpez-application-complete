@@ -1,6 +1,7 @@
 package com.openclassrooms.mddapi.identity.internal;
 
 import java.io.IOException;
+import java.util.Set;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -23,6 +24,10 @@ final class IdentityRequestBody {
     }
 
     JsonNode read(HttpServletRequest request, String... fields) throws IOException {
+        return readFields(request, Set.of(fields), fields.length);
+    }
+
+    JsonNode readFields(HttpServletRequest request, Set<String> allowed, int minimum) throws IOException {
         if (!isJson(request.getContentType())) {
             throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
         }
@@ -36,11 +41,11 @@ final class IdentityRequestBody {
         } catch (JsonProcessingException malformed) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-        if (value == null || !value.isObject() || value.size() != fields.length) {
+        if (value == null || !value.isObject() || value.size() < minimum) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-        for (String field : fields) {
-            if (!value.path(field).isTextual()) {
+        for (var field : value.properties()) {
+            if (!allowed.contains(field.getKey()) || !field.getValue().isTextual()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
             }
         }

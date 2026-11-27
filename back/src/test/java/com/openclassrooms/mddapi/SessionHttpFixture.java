@@ -47,7 +47,8 @@ abstract class SessionHttpFixture {
         String username = "test-" + UUID.randomUUID();
         String email = username + "@example.test";
         String password = UUID.randomUUID() + "aA!";
-        long id = new SimpleJdbcInsert(jdbc).withTableName("mdd_account").usingGeneratedKeyColumns("id")
+        long id = new SimpleJdbcInsert(jdbc).withTableName("mdd_account").usingColumns("username", "email", "password_hash")
+            .usingGeneratedKeyColumns("id")
             .executeAndReturnKey(Map.of("username", username, "email", email, "password_hash", encoder.encode(password)))
             .longValue();
         accounts.add(id);
