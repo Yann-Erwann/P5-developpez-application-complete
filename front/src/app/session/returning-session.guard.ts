@@ -7,15 +7,15 @@ import { SessionStore } from './session.store';
 
 export function returningSessionGuard(): boolean | UrlTree | Observable<boolean | UrlTree> {
   const session = inject(SessionStore);
-  const catalogUrl = inject(Router).parseUrl('/topics');
+  const feedUrl = inject(Router).parseUrl('/feed');
   if (session.status() === 'anonymous') return true;
-  if (session.status() === 'authenticated') return catalogUrl;
+  if (session.status() === 'authenticated') return feedUrl;
 
   // On a fresh page load only the server can confirm the HttpOnly cookie.
   return inject(ProfileApi).current().pipe(
     map(() => {
       session.setStatus('authenticated');
-      return catalogUrl;
+      return feedUrl;
     }),
     catchError((error: HttpErrorResponse) => {
       if (error.status === 401) session.setStatus('anonymous');

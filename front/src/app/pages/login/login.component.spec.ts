@@ -42,7 +42,7 @@ describe('LoginComponent', () => {
     login.flush(null, { status: 204, statusText: 'No Content' });
     http.expectOne('/api/csrf').flush({ token: 'session-token' });
     expect(TestBed.inject(SessionStore).status()).toBe('authenticated');
-    expect(navigate).toHaveBeenCalledOnceWith('/topics', { replaceUrl: true });
+    expect(navigate).toHaveBeenCalledOnceWith('/feed', { replaceUrl: true });
     expect(page.busy()).toBeFalse();
   });
 

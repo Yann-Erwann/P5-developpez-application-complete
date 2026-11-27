@@ -17,7 +17,7 @@ test('le profil affiche uniquement les informations et abonnements du titulaire'
     await page.getByLabel('E-mail ou nom d’utilisateur').fill(identifier);
     await page.getByLabel('Mot de passe').fill(password);
     await page.getByRole('button', { name: 'Se connecter' }).press('Enter');
-    await expect(page).toHaveURL(/\/topics$/);
+    await expect(page).toHaveURL(/\/feed$/);
     await openNavigation(page, isMobile);
     await page.getByRole('link', { name: 'Profil', exact: true }).press('Enter');
     await expect(page.getByRole('heading', { name: 'Profil utilisateur' })).toBeVisible();
@@ -55,7 +55,7 @@ test('le titulaire sauvegarde son profil et se reconnecte après un changement d
   await identifier.fill(email);
   await secret.fill(password);
   await secret.press('Enter');
-  await expect(page).toHaveURL(/\/topics$/);
+  await expect(page).toHaveURL(/\/feed$/);
   await page.goto('/profile');
 
   const name = page.getByLabel('Nom d’utilisateur', { exact: true });
@@ -84,7 +84,7 @@ test('le titulaire sauvegarde son profil et se reconnecte après un changement d
   await identifier.fill(newEmail);
   await secret.fill(password + '2');
   await secret.press('Enter');
-  await expect(page).toHaveURL(/\/topics$/);
+  await expect(page).toHaveURL(/\/feed$/);
   await page.goto('/profile');
   await expect(emailField).toHaveValue(newEmail);
 });

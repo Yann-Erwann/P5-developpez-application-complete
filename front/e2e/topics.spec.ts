@@ -15,6 +15,10 @@ async function logIn(page: Page, identifier: string, password: string): Promise<
   await expect(secret).toBeFocused();
   await secret.fill(password);
   await secret.press('Enter');
+  await expect(page).toHaveURL(/\/feed$/);
+  const menu = page.getByRole('button', { name: 'Ouvrir le menu' });
+  if (await menu.isVisible()) await menu.press('Enter');
+  await page.getByRole('link', { name: 'Thèmes', exact: true }).press('Enter');
   await expect(page).toHaveURL(/\/topics$/);
 }
 

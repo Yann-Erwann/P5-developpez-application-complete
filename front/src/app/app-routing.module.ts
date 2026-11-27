@@ -4,7 +4,7 @@ import { HomeComponent } from './pages/home/home.component';
 import { returningSessionGuard } from './session/returning-session.guard';
 
 const routes: Routes = [
-  { path: '', pathMatch: 'full', component: HomeComponent, title: 'Monde de Dév' },
+  { path: '', pathMatch: 'full', canActivate: [returningSessionGuard], component: HomeComponent, title: 'Monde de Dév' },
   {
     path: 'register',
     title: 'Inscription · MDD',
@@ -16,6 +16,11 @@ const routes: Routes = [
     title: 'Se connecter · MDD',
     canActivate: [returningSessionGuard],
     loadComponent: () => import('./pages/login/login.component').then(m => m.LoginComponent),
+  },
+  {
+    path: 'feed',
+    title: 'Articles · MDD',
+    loadComponent: () => import('./pages/feed/feed.component').then(m => m.FeedComponent),
   },
   {
     path: 'topics',

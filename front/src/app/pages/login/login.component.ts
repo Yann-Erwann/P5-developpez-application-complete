@@ -42,7 +42,7 @@ export class LoginComponent {
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.busy.set(false)),
     ).subscribe({
-      next: () => { void this.router.navigateByUrl('/topics', { replaceUrl: true }); },
+      next: () => { void this.router.navigateByUrl('/feed', { replaceUrl: true }); },
       error: (error: HttpErrorResponse) => {
         this.error.set(error.status === 401
           ? 'L’identifiant ou le mot de passe est incorrect.'

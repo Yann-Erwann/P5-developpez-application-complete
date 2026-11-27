@@ -79,8 +79,8 @@ test('l’accueil permet de créer un compte puis de se connecter avec celui-ci'
   await login.click();
   await page.getByLabel('E-mail ou nom d’utilisateur').fill(isMobile ? email : username);
   await passwordField.fill(password);
-  const topics = page.waitForResponse(response => new URL(response.url()).pathname === '/api/topics');
+  const feed = page.waitForResponse(response => new URL(response.url()).pathname === '/api/feed');
   await passwordField.press('Enter');
-  expect((await topics).status()).toBe(200);
-  await expect(page).toHaveURL(/\/topics$/);
+  expect((await feed).status()).toBe(200);
+  await expect(page).toHaveURL(/\/feed$/);
 });

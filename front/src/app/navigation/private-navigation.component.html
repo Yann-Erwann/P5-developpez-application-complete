@@ -16,6 +16,7 @@
 
 <ng-template #links>
   <button class="logout" type="button" [disabled]="loggingOut()" (click)="menu.close(); logout()">Se déconnecter</button>
+  <a routerLink="/feed" routerLinkActive="current" ariaCurrentWhenActive="page" (click)="menu.close()">Articles</a>
   <a routerLink="/topics" routerLinkActive="current" ariaCurrentWhenActive="page" (click)="menu.close()">Thèmes</a>
   <a routerLink="/profile" routerLinkActive="current" #profileLink="routerLinkActive" ariaCurrentWhenActive="page"
     class="profile-link" aria-label="Profil" (click)="menu.close()">

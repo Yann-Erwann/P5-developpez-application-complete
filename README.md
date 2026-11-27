@@ -1,6 +1,6 @@
 # P5 · Monde de Dév (MDD)
 
-MDD est le réseau social de développeurs d’ORION. Depuis l’accueil, on peut créer un compte, se connecter avec son e-mail ou son nom d’utilisateur et consulter les thèmes. Depuis les thèmes, l’icône Profil ouvre le pseudo, l’e-mail et la liste des thèmes suivis du titulaire. Sur mobile, cette icône se trouve dans le menu. Le titulaire peut y modifier son pseudo, son e-mail et son mot de passe. Le catalogue permet de suivre un thème. Les articles et le fil d’actualité constituent les prochains lots. [Maquette ordinateur et mobile](https://www.figma.com/design/ZdYicktMLu5xuwBtzmcvV4/Maquettes-MDD--desktop-et-mobile---Copy-?node-id=0-1)
+MDD est le réseau social de développeurs d’ORION. Après connexion, le fil **Articles** affiche les publications des thèmes suivis. Le menu donne accès au catalogue **Thèmes** et au **Profil**, où le titulaire peut gérer ses identifiants et ses abonnements. La publication d’un article, son détail et les commentaires constituent les prochains lots. [Maquette ordinateur et mobile](https://www.figma.com/design/ZdYicktMLu5xuwBtzmcvV4/Maquettes-MDD--desktop-et-mobile---Copy-?node-id=0-1)
 
 ## Démarrer le parcours
 
@@ -35,7 +35,7 @@ Le projet cible une démonstration pédagogique isolée. Le frontend utilise Ang
 
    Utiliser le même préfixe `sudo docker compose --env-file "$MDD_MYSQL_SECRETS_DIR/compose.env" -f compose.yaml` pour les commandes `exec`, `ps` et `stop` de ce guide.
 
-2. Dans le même terminal, démarrer l’API. Flyway crée les tables des comptes, des sessions, des thèmes et des abonnements.
+2. Dans le même terminal, démarrer l’API. Flyway crée les tables des comptes, des sessions, des thèmes, des abonnements et des articles.
 
    ```bash
    cd back
@@ -61,7 +61,7 @@ Pour arrêter MySQL en conservant le volume, exécuter `docker compose -f compos
 
 ## Créer un compte
 
-Ouvrir l’accueil et choisir **S’inscrire**. Saisir un nom d’utilisateur, un e-mail et un mot de passe d’au moins huit caractères contenant une minuscule, une majuscule, un chiffre et un caractère spécial. Une fois le compte créé, se connecter avec le nom d’utilisateur ou l’e-mail pour accéder aux thèmes.
+Ouvrir l’accueil et choisir **S’inscrire**. Saisir un nom d’utilisateur, un e-mail et un mot de passe d’au moins huit caractères contenant une minuscule, une majuscule, un chiffre et un caractère spécial. Une fois le compte créé, se connecter avec le nom d’utilisateur ou l’e-mail pour accéder au fil.
 
 Si un identifiant est indisponible, vérifier les deux champs. Un nom d’utilisateur peut contenir `@`. Un e-mail et un nom d’utilisateur appartenant à deux personnes différentes doivent donc rester distincts, même si seule la casse change.
 
@@ -75,7 +75,11 @@ Pour changer le mot de passe, entrer le nouveau, confirmer le mot de passe actue
 
 Dans **Thèmes**, choisir **S’abonner** sur la carte souhaitée. Après confirmation de l’API, le bouton devient **Déjà abonné** et se désactive. Dans **Profil → Abonnements**, choisir **Se désabonner** pour retirer la carte. Le thème redevient disponible dans le catalogue. Ces actions sont conservées au rechargement et concernent uniquement le compte connecté.
 
-## Préparer le catalogue de recette
+## Lire son fil d’actualité
+
+Dans **Articles**, les publications des thèmes suivis apparaissent de la plus récente à la plus ancienne. **Trier par date** inverse l’ordre et revient à la première page. Le fil affiche 20 articles par page. Un compte sans publication dans ses abonnements peut ouvrir **Consulter les thèmes** depuis le fil vide.
+
+## Préparer le catalogue et le fil de recette
 
 Sur une **base de démonstration neuve**, créer deux comptes fictifs via le formulaire avec les noms `alice` et `bob` et les e-mails `alice@example.test` et `bob@example.test`. Le scénario Playwright du catalogue utilise un même mot de passe pour ces deux comptes de test. Depuis la racine du dépôt, ouvrir ensuite le client SQL du conteneur.
 
@@ -83,7 +87,7 @@ Sur une **base de démonstration neuve**, créer deux comptes fictifs via le for
 docker compose -f compose.yaml exec mysql sh -c 'export MYSQL_PWD="$(cat /run/secrets/mysql_app_password)"; exec mysql --default-character-set=utf8mb4 --protocol=TCP --host=127.0.0.1 --ssl-mode=REQUIRED --user=mdd --database=mdd'
 ```
 
-Insérer les thèmes et abonner Alice à Java pour obtenir deux catalogues avec des états d’abonnement différents.
+Insérer les thèmes, abonner Alice à Java et créer trois articles datés. Le fil d’Alice contient les deux articles Java. Celui de Bob est vide.
 
 ```sql
 START TRANSACTION;
@@ -93,6 +97,15 @@ INSERT INTO mdd_topic (name, description) VALUES
 INSERT INTO mdd_subscription (account_id, topic_id)
 SELECT a.id, t.id FROM mdd_account a CROSS JOIN mdd_topic t
 WHERE a.username = 'alice' AND t.name = 'Java';
+INSERT INTO mdd_article (topic_id, author_id, title, body, created_at)
+SELECT t.id, a.id, 'Java ancien', 'Une première discussion sur les interfaces.', '2026-10-01 12:00:00'
+FROM mdd_topic t CROSS JOIN mdd_account a WHERE t.name = 'Java' AND a.username = 'alice'
+UNION ALL
+SELECT t.id, a.id, 'Java récent', 'Un retour sur les tests de domaine.', '2026-11-01 12:00:00'
+FROM mdd_topic t CROSS JOIN mdd_account a WHERE t.name = 'Java' AND a.username = 'bob'
+UNION ALL
+SELECT t.id, a.id, 'Types utilitaires', 'Comparer deux types.', '2026-11-02 12:00:00'
+FROM mdd_topic t CROSS JOIN mdd_account a WHERE t.name = 'TypeScript' AND a.username = 'bob';
 COMMIT;
 ```
 
@@ -117,7 +130,7 @@ mise exec -- npm test -- --watch=false --browsers=ChromeHeadless --code-coverage
 
 Les rapports de couverture sont disponibles après exécution dans `back/target/site/jacoco/index.html` et `front/coverage/front/index.html`.
 
-**Parcours navigateur.** Utiliser les serveurs et une base Docker réservée à la recette. Le scénario d’inscription crée un compte fictif à chaque exécution sur ordinateur et mobile. Les scénarios du catalogue et du profil utilisent les comptes Alice et Bob. Le profil d’Alice affiche Java et celui de Bob affiche la liste vide. Le scénario d’édition crée son propre compte, sauvegarde deux identifiants et change le mot de passe avant de se reconnecter. Le scénario d’abonnement utilise un compte dédié, suit TypeScript au clavier, recharge la page, se désabonne depuis le profil et revient dans le catalogue. Un autre scénario intercepte la lecture du catalogue pour reproduire une erreur réseau suivie d’une liste vide. Depuis `front/`, saisir le mot de passe de recette et lancer Playwright. Les captures sont écrites dans `dist/e2e-results/`.
+**Parcours navigateur.** Utiliser les serveurs et une base Docker réservée à la recette. Le scénario d’inscription crée un compte fictif à chaque exécution sur ordinateur et mobile. Les scénarios du fil, du catalogue et du profil utilisent les comptes Alice et Bob. Celui du fil vérifie les deux ordres au clavier et les cartes visibles pour chaque compte. Le profil d’Alice affiche Java et celui de Bob affiche la liste vide. Le scénario d’édition crée son propre compte, sauvegarde deux identifiants et change le mot de passe avant de se reconnecter. Le scénario d’abonnement utilise un compte dédié, suit TypeScript au clavier, recharge la page, se désabonne depuis le profil et revient dans le catalogue. Un autre scénario intercepte la lecture du catalogue pour reproduire une erreur réseau suivie d’une liste vide. Depuis `front/`, saisir le mot de passe de recette et lancer Playwright. Les captures sont écrites dans `dist/e2e-results/`.
 
 ```bash
 export MDD_E2E_ACCOUNT_A=alice MDD_E2E_ACCOUNT_B=bob@example.test

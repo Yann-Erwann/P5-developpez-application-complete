@@ -1,0 +1,44 @@
+<app-private-navigation (signedOut)="showLogin()" />
+<main>
+  <h1 class="sr-only">Fil d’actualité</h1>
+  <div class="toolbar">
+    <button type="button" class="sort" [disabled]="state() === 'loading'" (click)="toggleOrder()"
+      [attr.aria-label]="order() === 'desc' ? 'Trier du plus ancien au plus récent' : 'Trier du plus récent au plus ancien'">
+      Trier par date <img src="assets/ui/feed-sort.svg" alt="" [class.ascending]="order() === 'asc'">
+    </button>
+  </div>
+  @switch (state()) {
+    @case ('loading') { <p role="status">Chargement des articles…</p> }
+    @case ('error') {
+      <p role="alert">Le fil d’actualité n’a pas pu être chargé.</p>
+      <button type="button" (click)="load()">Réessayer</button>
+    }
+    @case ('ready') {
+      @if (result(); as feed) {
+        @if (feed.items.length) {
+          <p class="sr-only" role="status">Page {{ feed.page + 1 }}, articles du plus {{ order() === 'desc' ? 'récent au plus ancien' : 'ancien au plus récent' }}.</p>
+          <ul class="cards">
+            @for (article of feed.items; track article.id) {
+              <li><article>
+                <h2>{{ article.title }}</h2>
+                <div class="metadata"><time [attr.datetime]="article.createdAt">{{ displayDate(article.createdAt) }}</time>
+                  <span>{{ article.author.username }}</span></div>
+                <p>{{ article.excerpt }}</p>
+              </article></li>
+            }
+          </ul>
+        } @else {
+          <p role="status">Aucun article sur cette page.</p>
+          <a routerLink="/topics">Consulter les thèmes</a>
+        }
+        @if (feed.page > 0 || feed.hasNext) {
+          <nav class="pages" aria-label="Pages du fil">
+            <button type="button" [disabled]="feed.page === 0" (click)="load(feed.page - 1)">Précédente</button>
+            <span>Page {{ feed.page + 1 }}</span>
+            <button type="button" [disabled]="!feed.hasNext" (click)="load(feed.page + 1)">Suivante</button>
+          </nav>
+        }
+      }
+    }
+  }
+</main>

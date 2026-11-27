@@ -27,7 +27,7 @@ describe('returningSessionGuard', () => {
     const pending = checkFreshSession();
     http.expectOne('/api/me').flush({ id: 1, username: 'alice', email: 'alice@example.test' });
     const target = await pending;
-    expect(target instanceof UrlTree && TestBed.inject(Router).serializeUrl(target)).toBe('/topics');
+    expect(target instanceof UrlTree && TestBed.inject(Router).serializeUrl(target)).toBe('/feed');
     expect(TestBed.inject(SessionStore).status()).toBe('authenticated');
   });
 
