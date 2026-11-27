@@ -1,0 +1,52 @@
+<header class="brand-bar">
+  <img src="assets/logo_p6.png" alt="Monde de Dév">
+  <nav class="desktop-nav" aria-label="Navigation principale">
+    <button type="button" class="logout" (click)="logout()" [disabled]="loggingOut()">Se déconnecter</button>
+    <span class="current" aria-current="page">Thèmes</span>
+    <img src="assets/ui/account.svg" alt="">
+  </nav>
+  <button type="button" class="open-menu" aria-label="Ouvrir le menu" aria-haspopup="dialog"
+    aria-controls="navigation-menu" (click)="menu.showModal()"><span aria-hidden="true"></span></button>
+</header>
+
+<dialog #menu id="navigation-menu" aria-label="Navigation principale" (click)="$event.target === menu && menu.close()">
+  <nav class="drawer">
+    <button class="close" type="button" aria-label="Fermer le menu" (click)="menu.close()">×</button>
+    <button class="logout" type="button" [disabled]="loggingOut()" (click)="menu.close(); logout()">Se déconnecter</button>
+    <button class="current" type="button" aria-current="page" (click)="menu.close()">Thèmes</button>
+    <img src="assets/ui/account.svg" alt="">
+  </nav>
+</dialog>
+
+<main>
+  <h1>Thèmes</h1>
+  @if (logoutError()) { <p class="message" role="alert">{{ logoutError() }}</p> }
+  @switch (state()) {
+    @case ('loading') { <p class="message" role="status">Chargement des thèmes…</p> }
+    @case ('error') {
+      <div class="message">
+        <p role="alert">Les thèmes n’ont pas pu être chargés.</p>
+        <button type="button" (click)="load()">Réessayer</button>
+      </div>
+    }
+    @case ('loaded') {
+      @if (topics().length === 0) {
+        <p class="message" role="status">Aucun thème pour le moment.</p>
+      } @else {
+        <ul class="topics">
+          @for (topic of topics(); track topic.id) {
+            <li>
+              <article>
+                <h2>{{ topic.name }}</h2>
+                <p>{{ topic.description }}</p>
+                <span class="subscription" [class.following]="topic.subscribed">
+                  {{ topic.subscribed ? 'Déjà abonné' : 'Non abonné' }}
+                </span>
+              </article>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</main>

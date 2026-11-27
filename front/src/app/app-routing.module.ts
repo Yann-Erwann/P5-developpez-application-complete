@@ -1,10 +1,23 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { HomeComponent } from './pages/home/home.component';
+import { returningSessionGuard } from './session/returning-session.guard';
 
-// consider a guard combined with canLoad / canActivate route option
-// to manage unauthenticated user to access private routes
-const routes: Routes = [{ path: '', component: HomeComponent }];
+const routes: Routes = [
+  { path: '', pathMatch: 'full', component: HomeComponent, title: 'Monde de Dév' },
+  {
+    path: 'login',
+    title: 'Se connecter · MDD',
+    canActivate: [returningSessionGuard],
+    loadComponent: () => import('./pages/login/login.component').then(m => m.LoginComponent),
+  },
+  {
+    path: 'topics',
+    title: 'Thèmes · MDD',
+    loadComponent: () => import('./pages/topics/topics.component').then(m => m.TopicsComponent),
+  },
+  { path: '**', redirectTo: '' },
+];
 
 @NgModule({
   imports: [RouterModule.forRoot(routes)],

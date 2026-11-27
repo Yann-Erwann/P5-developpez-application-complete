@@ -1,7 +1,26 @@
-.center {
-  height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-direction: column;
+.home {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 44px;
+  padding: clamp(50px, 15vh, 110px) 16px 32px;
+}
+
+h1 { margin: 0; }
+img { display: block; width: min(412px, 76vw); }
+
+a {
+  padding: 9px 24px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a:hover { background: #f5f5f5; }
+
+@media (max-width: 600px) {
+  .home { gap: 54px; }
+  img { width: min(225px, 80vw); }
 }
