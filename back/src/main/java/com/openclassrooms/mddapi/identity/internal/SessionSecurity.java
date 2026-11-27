@@ -1,0 +1,96 @@
+package com.openclassrooms.mddapi.identity.internal;
+
+import java.time.Clock;
+import java.util.List;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.benmanes.caffeine.cache.Ticker;
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
+import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+import org.springframework.session.web.http.CookieSerializer;
+import org.springframework.session.web.http.DefaultCookieSerializer;
+
+@Configuration(proxyBeanMethods = false)
+class SessionSecurity {
+    @Bean
+    PasswordEncoder passwordEncoder() {
+        return Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8();
+    }
+
+    @Bean
+    Clock sessionClock() {
+        return Clock.systemUTC();
+    }
+
+    @Bean
+    CookieSerializer cookieSerializer() {
+        var cookie = new DefaultCookieSerializer();
+        cookie.setCookiePath("/");
+        cookie.setUseSecureCookie(true);
+        cookie.setUseHttpOnlyCookie(true);
+        cookie.setSameSite("Lax");
+        cookie.setCookieMaxAge(Math.toIntExact(SessionLifetime.MAXIMUM.toSeconds()));
+        return cookie;
+    }
+
+    @Bean
+    SecurityContextLogoutHandler logoutHandler() {
+        return new SecurityContextLogoutHandler();
+    }
+
+    @Bean
+    SecurityFilterChain apiSecurity(HttpSecurity http, AccountDetailsService accounts, PasswordEncoder encoder,
+            ObjectMapper json, Clock clock) throws Exception {
+        var provider = new DaoAuthenticationProvider(accounts);
+        provider.setPasswordEncoder(encoder);
+        var problems = new ApiProblems(json);
+        var login = new JsonLoginFilter(new ProviderManager(provider), json, problems, new LoginAttempts(Ticker.systemTicker()));
+        var csrf = new HttpSessionCsrfTokenRepository();
+        var contexts = new HttpSessionSecurityContextRepository();
+        var lifetime = new SessionLifetime(clock);
+        login.setSecurityContextRepository(contexts);
+        login.setSessionAuthenticationStrategy(new CompositeSessionAuthenticationStrategy(List.of(
+                new ChangeSessionIdAuthenticationStrategy(), new CsrfAuthenticationStrategy(csrf))));
+        login.setAuthenticationSuccessHandler((request, response, authentication) -> {
+            lifetime.start(request.getSession());
+            response.setStatus(HttpServletResponse.SC_NO_CONTENT);
+        });
+        login.setAuthenticationFailureHandler((request, response, exception) -> problems.write(response,
+                exception instanceof AuthenticationServiceException ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.UNAUTHORIZED));
+
+        return http.securityContext(context -> context.securityContextRepository(contexts))
+            .csrf(config -> config.csrfTokenRepository(csrf).csrfTokenRequestHandler(new HeaderCsrfTokenHandler()))
+            .requestCache(AbstractHttpConfigurer::disable)
+            .logout(AbstractHttpConfigurer::disable)
+            .authorizeHttpRequests(auth -> auth
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/csrf").permitAll()
+                .anyRequest().authenticated())
+            .exceptionHandling(errors -> errors
+                .authenticationEntryPoint((request, response, cause) -> problems.write(response, HttpStatus.UNAUTHORIZED))
+                .accessDeniedHandler((request, response, cause) -> problems.write(response, HttpStatus.FORBIDDEN)))
+            .addFilterBefore(lifetime, SecurityContextHolderFilter.class)
+            .addFilterAt(login, UsernamePasswordAuthenticationFilter.class)
+            .build();
+    }
+}
