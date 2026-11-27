@@ -6,13 +6,44 @@ MDD est le réseau social de développeurs d’ORION. Le premier parcours permet
 
 Le projet cible une démonstration pédagogique isolée. Le frontend utilise Angular 19 et NgRx Signals avec Node 22. Le backend utilise Java 21, Spring Boot 3.5 et MySQL 8.4. Angular 19 et Spring Boot 3.5 ont atteint la fin du support communautaire. [Support Angular](https://angular.dev/reference/versions) · [Annonce Spring](https://spring.io/blog/2026/06/25/spring-boot-3-5-16-available-now/)
 
-1. Préparer un schéma MySQL 8.4.13.1 dédié à MDD et un compte ayant les droits de migration et de lecture/écriture sur ce schéma. Renseigner les variables `SPRING_DATASOURCE_URL` (par exemple `jdbc:mysql://127.0.0.1:3306/mdd`), `SPRING_DATASOURCE_USERNAME` et `SPRING_DATASOURCE_PASSWORD` dans le shell du backend.
-2. Depuis la racine, démarrer l’API. Flyway crée les tables des comptes, des sessions, des thèmes et des abonnements au premier démarrage.
+1. Depuis la racine du dépôt, démarrer MySQL 8.4.13.1 dans Docker avec Compose. Le serveur et le client SQL sont fournis par l’image du projet. À la première utilisation, créer les deux mots de passe dans un dossier privé hors du dépôt. Si un volume MDD existe déjà, reprendre ses fichiers de secrets avant de lancer ces commandes.
+
+   ```bash
+   export MDD_MYSQL_SECRETS_DIR="${MDD_MYSQL_SECRETS_DIR:-$HOME/.config/mdd/mysql}"
+   (
+     set -eu
+     umask 077
+     mkdir -p "$MDD_MYSQL_SECRETS_DIR"
+     for secret in root-password app-password; do
+       if [ ! -e "$MDD_MYSQL_SECRETS_DIR/$secret" ]; then
+         openssl rand -hex -out "$MDD_MYSQL_SECRETS_DIR/$secret" 32
+       fi
+     done
+   )
+   docker compose -f compose.yaml up -d --wait mysql
+   ```
+
+   Compose attend qu’une requête SQL du compte `mdd` réussisse dans la base `mdd`. Le port publié est `127.0.0.1:3307`. S’il est occupé, définir par exemple `export MDD_MYSQL_PORT=3308` avant le démarrage. Le volume Docker `mdd_mysql-data` conserve les données. MySQL crée les comptes à la première initialisation du volume.
+
+   Sur un poste où Docker exige `sudo`, transmettre explicitement le chemin des secrets du compte utilisateur. Depuis la racine, les commandes équivalentes sont les suivantes. Le fichier `compose.env` contient uniquement le chemin et le port.
+
+   ```bash
+   printf 'MDD_MYSQL_SECRETS_DIR=%s\nMDD_MYSQL_PORT=%s\n' \
+     "$MDD_MYSQL_SECRETS_DIR" "${MDD_MYSQL_PORT:-3307}" > "$MDD_MYSQL_SECRETS_DIR/compose.env"
+   sudo docker compose --env-file "$MDD_MYSQL_SECRETS_DIR/compose.env" -f compose.yaml up -d --wait mysql
+   ```
+
+   Utiliser le même préfixe `sudo docker compose --env-file "$MDD_MYSQL_SECRETS_DIR/compose.env" -f compose.yaml` pour les commandes `exec`, `ps` et `stop` de ce guide.
+
+2. Dans le même terminal, démarrer l’API. Flyway crée les tables des comptes, des sessions, des thèmes et des abonnements.
 
    ```bash
    cd back
    mise trust mise.toml
    mise install
+   export SPRING_DATASOURCE_URL="jdbc:mysql://127.0.0.1:${MDD_MYSQL_PORT:-3307}/mdd?sslMode=REQUIRED"
+   export SPRING_DATASOURCE_USERNAME=mdd
+   export SPRING_DATASOURCE_PASSWORD="$(cat "$MDD_MYSQL_SECRETS_DIR/app-password")"
    SERVER_ADDRESS=127.0.0.1 mise exec -- sh mvnw spring-boot:run
    ```
 
@@ -26,6 +57,8 @@ Le projet cible une démonstration pédagogique isolée. Le frontend utilise Ang
    mise exec -- npm start
    ```
 
+Pour arrêter MySQL en conservant le volume, exécuter `docker compose -f compose.yaml stop mysql` depuis la racine. La commande `up` ci-dessus réutilise le volume et les comptes.
+
 ## Préparer deux comptes de recette
 
 Les migrations applicatives créent un schéma vide. Pour reproduire le parcours dans une **base de démonstration neuve**, choisir un mot de passe de recette et générer son hachage Argon2id. Exemple avec Bash, OpenSSL et l’outil en ligne de commande `argon2` du projet Argon2.
@@ -36,7 +69,13 @@ printf '\n'
 printf '%s' "$MDD_E2E_PASSWORD" | argon2 "$(openssl rand -hex 16)" -id -m 14 -t 2 -p 1 -e
 ```
 
-Dans le client MySQL connecté à la base de démonstration, remplacer `<hachage Argon2id>` par la chaîne encodée obtenue. Les deux comptes fictifs partagent le mot de passe uniquement pour cet essai.
+Depuis la racine du dépôt, ouvrir le client SQL du conteneur.
+
+```bash
+docker compose -f compose.yaml exec mysql sh -c 'export MYSQL_PWD="$(cat /run/secrets/mysql_app_password)"; exec mysql --protocol=TCP --host=127.0.0.1 --ssl-mode=REQUIRED --user=mdd --database=mdd'
+```
+
+Dans ce client, remplacer `<hachage Argon2id>` par la chaîne encodée obtenue. Les deux comptes fictifs partagent le mot de passe uniquement pour cet essai.
 
 ```sql
 START TRANSACTION;
@@ -57,11 +96,13 @@ Se connecter avec `alice`, puis avec `bob@example.test` après déconnexion. Tou
 
 ## Vérifier le projet
 
-**Backend.** Depuis `back/`, le wrapper exécute les contrôles Modulith et ArchUnit et les tests HTTP, CSRF, session et catalogue. Par défaut, Testcontainers démarre MySQL sur un moteur Docker accessible. Pour utiliser une instance MySQL existante, fournir explicitement `MDD_TEST_MYSQL_URL`, `MDD_TEST_MYSQL_USERNAME` et `MDD_TEST_MYSQL_PASSWORD` pour une **base dédiée aux tests, avec catalogue vide**, distincte de la démonstration. Flyway y applique les migrations.
+**Backend.** Depuis `back/`, le wrapper exécute les contrôles Modulith et ArchUnit et les tests HTTP, CSRF, session et catalogue. Il faut un moteur Docker accessible. Testcontainers lance un conteneur MySQL 8.4.13.1 éphémère avec son propre schéma, sur lequel Flyway applique les migrations. La suite peut être lancée même lorsque la démonstration Compose est arrêtée.
 
 ```bash
 mise exec -- sh mvnw -B clean verify
 ```
+
+Si le processus Java ne peut pas ouvrir le socket Docker, la suite accepte aussi un conteneur MySQL jetable démarré avec la CLI Docker. Dans ce cas, exporter son URL JDBC dans `MDD_TEST_MYSQL_URL`, son utilisateur dans `MDD_TEST_MYSQL_USERNAME` et son mot de passe dans `MDD_TEST_MYSQL_PASSWORD`. Utiliser un conteneur distinct avec un schéma vide réservé aux tests. Le volume de démonstration reste dédié aux données MDD.
 
 **Frontend.** Depuis `front/`, construire la version de production puis exécuter Jasmine avec Chrome ou Chromium. Définir `CHROME_BIN` si son exécutable n’est pas détecté.
 
