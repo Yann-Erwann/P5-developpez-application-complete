@@ -15,7 +15,7 @@ class TopicCatalog {
     }
 
     @Transactional(readOnly = true)
-    List<TopicSummary> listForAccount(long accountId) {
-        return topics.listForAccount(accountId);
+    List<TopicSummary> listForAccount(long accountId, Boolean subscribed) {
+        return topics.listForAccount(accountId, subscribed);
     }
 }

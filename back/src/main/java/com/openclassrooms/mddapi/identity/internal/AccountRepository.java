@@ -15,6 +15,13 @@ class AccountRepository {
         this.jdbc = jdbc;
     }
 
+    Optional<AccountProfile> findProfile(long accountId) {
+        return jdbc.sql("SELECT id, email, username FROM mdd_account WHERE id = :accountId")
+                .param("accountId", accountId)
+                .query(AccountProfile.class)
+                .optional();
+    }
+
     @Transactional
     public Optional<Long> insertIfAvailable(String username, String email, String hash) {
         // All registration requests check both login fields after obtaining this transaction-scoped lock.

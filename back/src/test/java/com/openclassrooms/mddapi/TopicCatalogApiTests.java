@@ -45,6 +45,28 @@ class TopicCatalogApiTests extends SessionHttpFixture {
         subscriptions.put(account, topic);
     }
 
+    @Test
+    void filtersSubscriptionsUsingOnlyTheAuthenticatedAccount() throws Exception {
+        String followed = "/api/topics?subscribed=true";
+        assertProblem(call("GET", followed, null, null, null), 401);
+        var alice = account();
+        var bob = account();
+        var a = authenticate(alice);
+        var b = authenticate(bob);
+        long first = createTopic("SQL", "Données");
+        long second = createTopic("Java", "Typage");
+        assertTopics(call("GET", followed, b.cookie(), null, null), List.of());
+        subscribe(alice.id(), second);
+        subscribe(bob.id(), first);
+        assertTopics(call("GET", followed + "&accountId=" + bob.id(), a.cookie(), null, null),
+                List.of(topic(second, "Java", "Typage", true)));
+        assertTopics(call("GET", followed, b.cookie(), null, null),
+                List.of(topic(first, "SQL", "Données", true)));
+        assertTopics(call("GET", "/api/topics?subscribed=false", a.cookie(), null, null),
+                List.of(topic(first, "SQL", "Données", false)));
+        assertProblem(call("GET", "/api/topics?subscribed=unknown", a.cookie(), null, null), 400);
+    }
+
     private long createTopic(String name, String description) {
         long id = new SimpleJdbcInsert(jdbc).withTableName("mdd_topic").usingGeneratedKeyColumns("id")
             .executeAndReturnKey(Map.of("name", name, "description", description)).longValue();

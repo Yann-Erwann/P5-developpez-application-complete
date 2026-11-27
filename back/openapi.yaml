@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
-  title: MDD — Inscription, sessions et catalogue de thèmes
-  version: 0.2.0
+  title: MDD — Identité, profil et catalogue de thèmes
+  version: 0.3.0
 paths:
   /api/csrf:
     get:
@@ -198,13 +198,50 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /api/me:
+    get:
+      operationId: getCurrentProfile
+      summary: Consulter le profil du titulaire de la session
+      description: Le compte est déterminé par la session. Le profil lit ses abonnements via GET /api/topics?subscribed=true.
+      security:
+        - SessionCookie: []
+      responses:
+        '200':
+          description: Identité privée du titulaire.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [id, email, username]
+                properties:
+                  id:
+                    type: integer
+                    format: int64
+                  email:
+                    type: string
+                    format: email
+                  username:
+                    type: string
+              example: {id: 17, email: camille@example.test, username: camille}
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /api/topics:
     get:
       operationId: listTopics
-      summary: Lire tous les thèmes et ses propres abonnements
+      summary: Lire les thèmes avec leur état d’abonnement pour le titulaire
       description: >
-        Le serveur identifie le compte à partir de la session. Il renvoie tous
-        les thèmes par identifiant croissant, y compris ceux que le compte ne suit pas.
+        Le serveur identifie le compte à partir de la session. Les résultats sont
+        triés par identifiant croissant. Sans filtre, le catalogue contient tous les thèmes.
+      parameters:
+        - name: subscribed
+          in: query
+          description: true sélectionne les thèmes suivis et false les thèmes non suivis.
+          schema:
+            type: boolean
       security:
         - SessionCookie: []
       responses:
@@ -224,6 +261,12 @@ paths:
                   name: Java
                   description: Échanges autour du langage Java
                   subscribed: true
+        '400':
+          description: Filtre d’abonnement invalide.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '401':
           $ref: '#/components/responses/Unauthorized'
 components:
