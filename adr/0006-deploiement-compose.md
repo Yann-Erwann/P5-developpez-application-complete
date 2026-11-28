@@ -2,7 +2,7 @@
 
 | Statut | Date de consignation | Exigences concernées |
 | --- | --- | --- |
-| Appliquée au MVP | 2026-11-28 | ENV-001, ENV-002, SEC-002 |
+| Appliquée au MVP | 2026-11-28 | ENV-001, ENV-002, ENV-003, SEC-002 |
 
 ## Contexte et options
 
@@ -14,6 +14,10 @@ Le projet Compose `mdd` conserve son service MySQL. Deux étapes de construction
 
 Le volume MySQL conserve les comptes. Un second volume conserve l’autorité de certification de la démonstration entre deux créations du frontal. Spring lit uniquement le secret du compte applicatif. Les changements de versions de Java ou Node doivent être répercutés dans les manifestes mise et les images de construction. Une diffusion sur un domaine partagé demanderait de revoir les certificats, l’exposition réseau et la maintenance des versions.
 
+Pour le retour arrière, associer la sauvegarde MySQL au commit déployé. Une sauvegarde logique peut être rechargée sur un volume neuf avec ses propres secrets. Une copie du volume à chaud demanderait de coordonner les écritures InnoDB. Les comptes, publications, abonnements et migrations sont restaurés ensemble. Seule la structure des tables Spring Session est conservée, pour que les membres se reconnectent sur la pile restaurée. [Procédure de reprise](../docker/README.md)
+
 ## Vérification
 
 Depuis une révision identifiée, lancer `docker compose -f docker/compose.yaml up -d --build --wait` après la préparation des secrets. Ouvrir directement `/register`, créer un compte, se connecter et retrouver le fil. Arrêter puis relancer la pile et vérifier la connexion avec le même compte et le même certificat d’autorité. [Préparation et lancement](../README.md#préparer-les-secrets)
+
+La CI sauvegarde un membre et son article, importe la base sur un volume neuf et vérifie que le membre retrouve le même article après reconnexion. Elle vérifie aussi le refus d’un import dans la base remplie et le rejet de l’ancienne session. [Vérification du déploiement](../.github/workflows/deployment.yml)
