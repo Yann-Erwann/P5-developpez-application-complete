@@ -15,11 +15,6 @@ small, [role="alert"] { color: var(--mdd-alert); }
 .detail h1 { font-weight: 600; }
 .metadata { font-size: 20px; display: flex; flex-wrap: wrap; gap: 12px 28px; }
 .body { white-space: pre-wrap; line-height: 1.4; }
-section { border-top: 1px solid var(--mdd-ink); margin-top: 24px; }
-h2 { font-size: 20px; font-weight: 500; }
-ol { list-style: none; padding: 0; }
-li { display: flex; gap: 14px; margin: 12px 0; align-items: baseline; }
-li .body { background: #eee; border-radius: 8px; padding: 14px; margin: 0; flex: 1; }
 @media (max-width: 600px) {
   main, .detail { padding: 18px 14px; }
   .back { top: 10px; left: 6px; }
@@ -27,5 +22,4 @@ li .body { background: #eee; border-radius: 8px; padding: 14px; margin: 0; flex:
   .editor h1 { margin-bottom: 18px; }
   form { width: min(100%, 250px); }
   .detail h1 { padding-left: 56px; }
-  li { display: grid; gap: 4px; }
 }

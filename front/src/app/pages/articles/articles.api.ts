@@ -10,7 +10,7 @@ export interface ArticleDraft {
   body: string;
 }
 
-interface ArticleComment {
+export interface ArticleComment {
   id: number;
   body: string;
   author: FeedArticle['author'];
@@ -29,6 +29,11 @@ export class ArticlesApi {
 
   publish(draft: ArticleDraft): Observable<{ id: number }> {
     return this.csrf.headers().pipe(switchMap(headers => this.http.post<{ id: number }>('/api/articles', draft, { headers })));
+  }
+
+  comment(articleId: number, body: string): Observable<ArticleComment> {
+    return this.csrf.headers().pipe(switchMap(headers =>
+      this.http.post<ArticleComment>(`/api/articles/${articleId}/comments`, { body }, { headers })));
   }
 
   detail(id: string): Observable<ArticleDetail> {

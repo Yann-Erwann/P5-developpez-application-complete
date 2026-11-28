@@ -1,0 +1,24 @@
+<section aria-labelledby="comments">
+  <h2 id="comments">Commentaires</h2>
+  @if (!comments().length) { <p>Aucun commentaire pour le moment.</p> }
+  @else {
+    <ol>
+      @for (comment of comments(); track comment.id) {
+        <li><div class="author">{{ comment.author.username }}<br><time [attr.datetime]="comment.createdAt">{{ displayDate(comment.createdAt) }}</time></div>
+          <p>{{ comment.body }}</p></li>
+      }
+    </ol>
+  }
+  <form (submit)="$event.preventDefault(); send()" [attr.aria-busy]="sending()">
+    <label class="sr-only" for="comment-body">Votre commentaire</label>
+    <textarea id="comment-body" [formControl]="body" [readOnly]="sending()" placeholder="Écrivez ici votre commentaire"
+      [attr.aria-invalid]="body.touched && body.invalid"
+      [attr.aria-describedby]="body.touched && body.invalid ? 'comment-validation' : null"></textarea>
+    <button type="submit" aria-label="Envoyer le commentaire" [attr.aria-disabled]="sending()">
+      <img src="assets/ui/send-comment.svg" alt="">
+    </button>
+  </form>
+  @if (body.touched && body.invalid) { <p role="alert" id="comment-validation">Saisissez un commentaire de 1 à 10 000 caractères.</p> }
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  <p class="sr-only" role="status">{{ confirmation() }}</p>
+</section>

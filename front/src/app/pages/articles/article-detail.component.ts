@@ -5,11 +5,12 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, combineLatest, map, of, startWith, Subject, switchMap } from 'rxjs';
 import { PrivateNavigationComponent } from '../../navigation/private-navigation.component';
 import { SessionStore } from '../../session/session.store';
+import { ArticleCommentsComponent } from './article-comments.component';
 import { ArticlesApi } from './articles.api';
 
 @Component({
   standalone: true,
-  imports: [PrivateNavigationComponent, RouterLink],
+  imports: [PrivateNavigationComponent, RouterLink, ArticleCommentsComponent],
   templateUrl: './article-detail.component.html',
   styleUrl: './articles.component.scss',
 })

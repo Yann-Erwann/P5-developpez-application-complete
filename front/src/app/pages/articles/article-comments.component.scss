@@ -1,0 +1,19 @@
+section { border-top: 1px solid var(--mdd-ink); margin-top: 24px; }
+h2 { font-size: 20px; font-weight: 500; }
+ol { list-style: none; padding: 0; }
+li { display: flex; gap: 16px; margin: 12px 4%; align-items: baseline; }
+li p { background: #eee; border-radius: 8px; padding: 18px; margin: 0; flex: 1; min-width: 0; white-space: pre-wrap; }
+.author { max-width: 40%; }
+time { font-size: 14px; }
+form { display: flex; align-items: center; gap: 14px; margin: 32px 0 12px 6%; }
+textarea { flex: 1; min-width: 0; min-height: 118px; padding: 12px; border: 1px solid var(--mdd-ink); border-radius: 12px; resize: vertical; font: inherit; }
+button { flex: none; padding: 4px; background: transparent; border: 0; border-radius: 6px; }
+button img { display: block; }
+button[aria-disabled="true"] { opacity: .6; cursor: wait; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+[role="alert"] { color: var(--mdd-alert); }
+@media (max-width: 600px) {
+  li { display: grid; gap: 4px; margin: 12px 0; }
+  .author { max-width: 100%; text-align: right; }
+  form { margin: 16px 0 0; gap: 4px; }
+}

@@ -1,20 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { PrivateNavigationComponent } from '../../navigation/private-navigation.component';
 import { SessionStore } from '../../session/session.store';
 import { Topic, TopicsApi } from '../topics/topics.api';
+import { publicationText } from './publication-text.validator';
 import { ArticlesApi } from './articles.api';
-
-function articleText(limit: number): ValidatorFn {
-  return control => {
-    const text = control.value.trim();
-    if (!text) return { required: true };
-    return Array.from(text).length > limit ? { maxlength: true } : null;
-  };
-}
 
 @Component({
   standalone: true,
@@ -35,8 +28,8 @@ export class ArticleEditorComponent implements OnInit {
   readonly error = signal('');
   readonly form = new FormGroup({
     topicId: new FormControl<number | null>(null, Validators.required),
-    title: new FormControl('', { nonNullable: true, validators: articleText(255) }),
-    body: new FormControl('', { nonNullable: true, validators: articleText(10_000) }),
+    title: new FormControl('', { nonNullable: true, validators: publicationText(255) }),
+    body: new FormControl('', { nonNullable: true, validators: publicationText(10_000) }),
   });
 
   ngOnInit(): void { this.loadTopics(); }

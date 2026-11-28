@@ -1,6 +1,6 @@
 # P5 · Monde de Dév (MDD)
 
-MDD est le réseau social de développeurs d’ORION. Après connexion, le fil **Articles** affiche les publications des thèmes suivis. Le menu donne accès au catalogue **Thèmes** et au **Profil**, où le titulaire peut gérer ses identifiants et ses abonnements. Depuis le fil, un membre peut publier un article et ouvrir son détail. L’ajout de commentaires constitue le prochain lot. [Maquette ordinateur et mobile](https://www.figma.com/design/ZdYicktMLu5xuwBtzmcvV4/Maquettes-MDD--desktop-et-mobile---Copy-?node-id=0-1)
+MDD est le réseau social de développeurs d’ORION. Après connexion, le fil **Articles** affiche les publications des thèmes suivis. Le menu donne accès au catalogue **Thèmes** et au **Profil**, où le titulaire peut gérer ses identifiants et ses abonnements. Depuis le fil, un membre peut publier un article, ouvrir son détail et participer à la discussion. [Maquette ordinateur et mobile](https://www.figma.com/design/ZdYicktMLu5xuwBtzmcvV4/Maquettes-MDD--desktop-et-mobile---Copy-?node-id=0-1)
 
 ## Démarrer le parcours
 
@@ -79,11 +79,13 @@ Dans **Thèmes**, choisir **S’abonner** sur la carte souhaitée. Après confir
 
 Dans **Articles**, les publications des thèmes suivis apparaissent de la plus récente à la plus ancienne. **Trier par date** inverse l’ordre et revient à la première page. Le fil affiche 20 articles par page. Un compte sans publication dans ses abonnements peut ouvrir **Consulter les thèmes** depuis le fil vide.
 
-## Publier et lire un article
+## Publier et commenter un article
 
 Dans **Articles**, choisir **Créer un article**. Sélectionner un thème du catalogue, saisir le titre (255 caractères au maximum) et le contenu (10 000 caractères au maximum), puis choisir **Créer**. Le détail s’ouvre avec le texte complet, le thème, le nom de l’auteur connecté et la date de publication.
 
-Un membre peut publier dans un thème avant de s’y abonner. Pour retrouver ensuite l’article dans son fil, suivre ce thème. Le titre dans le fil ouvre le détail. Les membres connectés peuvent aussi l’ouvrir directement par son adresse. Les commentaires existants y figurent dans l’ordre de publication. [Contrat HTTP](back/openapi.yaml)
+Un membre peut publier dans un thème avant de s’y abonner. Pour retrouver ensuite l’article dans son fil, suivre ce thème. Le titre dans le fil ouvre le détail. Les membres connectés peuvent aussi l’ouvrir directement par son adresse. Les commentaires y figurent dans l’ordre de publication.
+
+Sous **Commentaires**, saisir le texte puis choisir **Envoyer le commentaire** (l’icône en forme d’avion en papier). Chaque commentaire accepte jusqu’à 10 000 caractères et appartient à l’article ouvert. Le nom du membre connecté et la date de publication apparaissent automatiquement. Au clavier, la touche Tab mène du champ au bouton et Entrée envoie le commentaire. [Contrat HTTP](back/openapi.yaml)
 
 ## Préparer le catalogue et le fil de recette
 
@@ -136,7 +138,7 @@ mise exec -- npm test -- --watch=false --browsers=ChromeHeadless --code-coverage
 
 Les rapports de couverture sont disponibles après exécution dans `back/target/site/jacoco/index.html` et `front/coverage/front/index.html`.
 
-**Parcours navigateur.** Utiliser les serveurs et une base Docker réservée à la recette. Le scénario d’inscription crée un compte fictif à chaque exécution sur ordinateur et mobile. Les scénarios du fil, du catalogue et du profil utilisent les comptes Alice et Bob. Celui du fil vérifie les deux ordres au clavier et les cartes visibles pour chaque compte. Le profil d’Alice affiche Java et celui de Bob affiche la liste vide. Le scénario d’édition crée son propre compte, sauvegarde deux identifiants et change le mot de passe avant de se reconnecter. Le scénario d’abonnement utilise un compte dédié, suit TypeScript au clavier, recharge la page, se désabonne depuis le profil et revient dans le catalogue. Un autre scénario intercepte la lecture du catalogue pour reproduire une erreur réseau suivie d’une liste vide. Depuis `front/`, saisir le mot de passe de recette et lancer Playwright. Les captures sont écrites dans `dist/e2e-results/`.
+**Parcours navigateur.** Utiliser les serveurs et une base Docker réservée à la recette. Le scénario d’inscription crée un compte fictif à chaque exécution sur ordinateur et mobile. Les scénarios du fil, du catalogue et du profil utilisent les comptes Alice et Bob. Celui du fil vérifie les deux ordres au clavier et les cartes visibles pour chaque compte. Le profil d’Alice affiche Java et celui de Bob affiche la liste vide. Le scénario d’édition crée son propre compte, sauvegarde deux identifiants et change le mot de passe avant de se reconnecter. Le scénario d’abonnement utilise un compte dédié, suit TypeScript au clavier, recharge la page, se désabonne depuis le profil et revient dans le catalogue. Le scénario de discussion fait commenter l’article par un second membre, recharge la page et vérifie que l’autre article reste vide. Un autre scénario intercepte la lecture du catalogue pour reproduire une erreur réseau suivie d’une liste vide. Depuis `front/`, saisir le mot de passe de recette et lancer Playwright. Les captures sont écrites dans `dist/e2e-results/`.
 
 ```bash
 export MDD_E2E_ACCOUNT_A=alice MDD_E2E_ACCOUNT_B=bob@example.test

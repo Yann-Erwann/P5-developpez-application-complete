@@ -16,18 +16,7 @@
         </div>
         <p class="body">{{ article.body }}</p>
       </article>
-      <section aria-labelledby="comments">
-        <h2 id="comments">Commentaires</h2>
-        @if (!article.comments.length) { <p>Aucun commentaire pour le moment.</p> }
-        @else {
-          <ol>
-            @for (comment of article.comments; track comment.id) {
-              <li><div>{{ comment.author.username }}<br><time [attr.datetime]="comment.createdAt">{{ displayDate(comment.createdAt) }}</time></div>
-                <p class="body">{{ comment.body }}</p></li>
-            }
-          </ol>
-        }
-      </section>
+      <app-article-comments [article]="article" (sessionExpired)="showLogin()" (articleMissing)="retry()" />
     }
   }
 </main>
