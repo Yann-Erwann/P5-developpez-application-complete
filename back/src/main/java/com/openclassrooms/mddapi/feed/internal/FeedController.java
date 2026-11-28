@@ -2,6 +2,7 @@ package com.openclassrooms.mddapi.feed.internal;
 
 import com.openclassrooms.mddapi.identity.AccountPrincipal;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -34,7 +35,8 @@ class FeedController {
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     ResponseEntity<ProblemDetail> invalidPage() {
-        return ResponseEntity.badRequest().cacheControl(CacheControl.noStore()).contentType(MediaType.APPLICATION_PROBLEM_JSON)
+        return ResponseEntity.badRequest().cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_PROBLEM_JSON_VALUE)
                 .body(ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
                         "Utilisez order=asc ou desc, une page positive ou nulle et une taille de 1 à 50."));
     }

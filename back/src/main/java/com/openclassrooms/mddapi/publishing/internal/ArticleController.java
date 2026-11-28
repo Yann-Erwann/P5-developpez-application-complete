@@ -1,13 +1,13 @@
 package com.openclassrooms.mddapi.publishing.internal;
 
 import java.io.IOException;
-import java.net.URI;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openclassrooms.mddapi.http.JsonRequestBody;
 import com.openclassrooms.mddapi.identity.AccountPrincipal;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -40,7 +40,8 @@ class ArticleController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
         long id = articles.publish(account.accountId(), draft)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        return ResponseEntity.created(URI.create("/api/articles/" + id)).cacheControl(CacheControl.noStore())
+        return ResponseEntity.status(HttpStatus.CREATED).header(HttpHeaders.LOCATION, "/api/articles/" + id)
+                .cacheControl(CacheControl.noStore())
                 .body(new Created(id));
     }
 
@@ -66,7 +67,8 @@ class ArticleController {
     @ExceptionHandler(ResponseStatusException.class)
     ResponseEntity<ProblemDetail> problem(ResponseStatusException error) {
         return ResponseEntity.status(error.getStatusCode()).cacheControl(CacheControl.noStore())
-                .contentType(MediaType.APPLICATION_PROBLEM_JSON).body(ProblemDetail.forStatus(error.getStatusCode()));
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_PROBLEM_JSON_VALUE)
+                .body(ProblemDetail.forStatus(error.getStatusCode()));
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

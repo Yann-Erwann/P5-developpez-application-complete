@@ -25,8 +25,8 @@ public final class JsonRequestBody {
 
     public JsonNode readObject(HttpServletRequest request) throws IOException {
         try {
-            if (request.getContentType() == null ||
-                    !MediaType.APPLICATION_JSON.includes(MediaType.parseMediaType(request.getContentType()))) {
+            String contentType = request.getContentType();
+            if (contentType == null || !MediaType.APPLICATION_JSON.includes(MediaType.parseMediaType(contentType))) {
                 throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
             }
         } catch (InvalidMediaTypeException malformed) {
