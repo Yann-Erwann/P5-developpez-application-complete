@@ -22,4 +22,9 @@ class ArticleService {
     public Optional<ArticleDetail> find(long id) {
         return articles.find(id);
     }
+
+    @Transactional
+    public Optional<ArticleDetail.Comment> comment(long articleId, long authorId, String body) {
+        return articles.addComment(articleId, authorId, body);
+    }
 }

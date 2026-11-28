@@ -75,6 +75,65 @@ class ArticleApiTests extends SessionHttpFixture {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM mdd_article WHERE topic_id = ?", Integer.class, topicId)).isZero();
     }
 
+    @Test
+    void savesCommentsFromTwoMembersOnTheSelectedArticleWithTheServerDate() throws Exception {
+        var writer = account();
+        var commenter = account();
+        var a = authenticate(writer);
+        var b = authenticate(commenter);
+        createTopic();
+        String first = publish(a);
+        String second = publish(a);
+        Instant before = Instant.now();
+        String text = "😀".repeat(10_000);
+        var created = call("POST", first + "/comments", b.cookie(), b.token(),
+                json.writeValueAsString(Map.of("body", "  " + text + "\n")));
+        assertThat(created.statusCode()).isEqualTo(201);
+        assertThat(created.headers().firstValue("Cache-Control")).contains("no-store");
+        var comment = json.readTree(created.body());
+        assertThat(comment.required("id").asLong()).isPositive();
+        assertThat(comment.required("body").asText()).isEqualTo(text);
+        assertThat(comment.at("/author/id").asLong()).isEqualTo(commenter.id());
+        assertThat(comment.at("/author/username").asText()).isEqualTo(commenter.username());
+        assertThat(comment.required("author").has("email")).isFalse();
+        assertThat(Instant.parse(comment.required("createdAt").asText())).isBetween(before.minusSeconds(1), Instant.now().plusSeconds(1));
+        var next = call("POST", first + "/comments", a.cookie(), a.token(), "{\"body\":\"À mon tour\"}");
+        assertThat(next.statusCode()).isEqualTo(201);
+        var reloaded = json.readTree(call("GET", first, a.cookie(), null, null).body()).required("comments");
+        assertThat(reloaded).hasSize(2);
+        assertThat(reloaded.get(0)).isEqualTo(comment);
+        assertThat(reloaded.get(1)).isEqualTo(json.readTree(next.body()));
+        assertThat(json.readTree(call("GET", second, b.cookie(), null, null).body()).required("comments")).isEmpty();
+    }
+
+    @Test
+    void rejectsAnonymousUnprotectedNestedAndMalformedCommentsWithoutInsertingRows() throws Exception {
+        var a = authenticate(account());
+        var guest = csrf(null);
+        createTopic();
+        String article = publish(a);
+        String endpoint = article + "/comments";
+        String valid = "{\"body\":\"Texte\"}";
+        assertProblem(call("POST", endpoint, guest.cookie(), guest.token(), valid), 401);
+        assertProblem(call("POST", endpoint, a.cookie(), null, valid), 403);
+        for (String invalid : List.of("{}", "{\"body\":4}", "{\"body\":\"  \\n\"}", "{\"body\":null}",
+                "{\"body\":\"x\",\"parentId\":1}", "{\"body\":\"x\",\"articleId\":2}",
+                "{\"body\":\"x\",\"authorId\":4}", "{\"body\":\"x\",\"createdAt\":\"2001-01-01\"}",
+                "{\"body\":\"x\",\"body\":\"y\"}", valid + " {}", json.writeValueAsString(Map.of("body", "a".repeat(10_001))))) {
+            assertProblem(call("POST", endpoint, a.cookie(), a.token(), invalid), 400);
+        }
+        assertProblem(call("POST", endpoint, a.cookie(), a.token(), " ".repeat(131073)), 413);
+        assertProblem(call("POST", endpoint, a.cookie(), a.token(), null), 415);
+        assertProblem(call("POST", "/api/articles/" + Long.MAX_VALUE + "/comments", a.cookie(), a.token(), valid), 404);
+        assertThat(json.readTree(call("GET", article, a.cookie(), null, null).body()).required("comments")).isEmpty();
+    }
+
+    private String publish(Session session) throws Exception {
+        var response = call("POST", "/api/articles", session.cookie(), session.token(), draft(topicId, "Un article", "Contenu"));
+        assertThat(response.statusCode()).isEqualTo(201);
+        return response.headers().firstValue("Location").orElseThrow();
+    }
+
     private String draft(Object topic, Object title, String body) throws Exception {
         return json.writeValueAsString(Map.of("topicId", topic, "title", title, "body", body));
     }

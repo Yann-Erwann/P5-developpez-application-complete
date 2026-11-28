@@ -17,6 +17,10 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 class ArticleRepository {
+    private static final String SELECT_COMMENT = """
+            SELECT c.id, c.body, c.created_at, c.author_id, u.username
+            FROM mdd_comment c JOIN mdd_account u ON u.id = c.author_id
+            """;
     private final JdbcClient jdbc;
 
     ArticleRepository(JdbcClient jdbc) {
@@ -46,12 +50,23 @@ class ArticleRepository {
     }
 
     private List<ArticleDetail.Comment> comments(long articleId) {
-        return jdbc.sql("""
-                SELECT c.id, c.body, c.created_at, c.author_id, u.username
-                FROM mdd_comment c JOIN mdd_account u ON u.id = c.author_id
-                WHERE c.article_id = ? ORDER BY c.created_at, c.id
-                """).param(articleId).query((row, index) -> new ArticleDetail.Comment(row.getLong("id"),
-                        row.getString("body"), author(row), date(row))).list();
+        return jdbc.sql(SELECT_COMMENT + "WHERE c.article_id = ? ORDER BY c.created_at, c.id")
+                .param(articleId).query(ArticleRepository::comment).list();
+    }
+
+    Optional<ArticleDetail.Comment> addComment(long articleId, long authorId, String body) {
+        var key = new GeneratedKeyHolder();
+        int inserted = jdbc.sql("""
+                INSERT INTO mdd_comment (article_id, author_id, body)
+                SELECT id, :author, :body FROM mdd_article WHERE id = :article
+                """).param("article", articleId).param("author", authorId).param("body", body).update(key, "id");
+        if (inserted == 0) return Optional.empty();
+        return Optional.of(jdbc.sql(SELECT_COMMENT + "WHERE c.id = ?")
+                .param(key.getKey().longValue()).query(ArticleRepository::comment).single());
+    }
+
+    private static ArticleDetail.Comment comment(ResultSet row, int index) throws SQLException {
+        return new ArticleDetail.Comment(row.getLong("id"), row.getString("body"), author(row), date(row));
     }
 
     private static Author author(ResultSet row) throws SQLException {

@@ -44,6 +44,19 @@ class ArticleController {
                 .body(new Created(id));
     }
 
+    @PostMapping("/api/articles/{id}/comments")
+    ResponseEntity<ArticleDetail.Comment> comment(@AuthenticationPrincipal AccountPrincipal account,
+            @PathVariable long id, HttpServletRequest request) throws IOException {
+        var object = reader.readObject(request);
+        String body = PublicationText.read(object.path("body"), PublicationText.MAX_BODY_LENGTH);
+        if (object.size() != 1 || body == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        var comment = articles.comment(id, account.accountId(), body)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(comment);
+    }
+
     @GetMapping("/api/articles/{id}")
     ResponseEntity<ArticleDetail> detail(@PathVariable long id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(articles.find(id)
