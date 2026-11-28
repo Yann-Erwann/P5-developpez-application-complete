@@ -2,7 +2,7 @@
 
 Le parcours mesuré est la lecture authentifiée de `GET /api/feed` en HTTPS via Caddy, Spring et MySQL. Pour comparer deux révisions, construire la pile de chacune et utiliser la même version du client JUnit pour les deux. Le test vise uniquement la boucle locale et une base dédiée nommée `mdd_feed_test`.
 
-[Consulter la comparaison du 28 novembre 2026](mesure-2026-11-28.md)
+[Consulter la comparaison du 28 novembre 2026](mesure-fil-2026-11-28.md)
 
 ## Préparer une révision
 
@@ -28,7 +28,7 @@ printf 'MDD_MYSQL_SECRETS_DIR=%s\nMDD_API_UID=%s\nMDD_MYSQL_PORT=0\nMDD_HTTPS_PO
 compose() (
   unset MDD_BENCH_PROJECT MDD_MYSQL_SECRETS_DIR MDD_API_UID MDD_MYSQL_PORT MDD_HTTPS_PORT
   engine compose -p "$project" --env-file "$MDD_BENCH_DIR/compose.env" \
-    -f "$MDD_BENCH_DIR/source/docker/compose.yaml" -f "$client_root/performance/compose.yaml" "$@"
+    -f "$MDD_BENCH_DIR/source/docker/compose.yaml" -f "$client_root/back/src/test/compose.feed-load.yaml" "$@"
 )
 compose config -q
 for volume in "${project}-mysql" "${project}-web"; do
@@ -57,11 +57,11 @@ measure_status=0
 cat "$MDD_BENCH_DIR/results/metrics.json"
 ```
 
-Les percentiles au rang supérieur portent sur les lectures réussies, de l’envoi jusqu’à la réception du corps complet. Le débit utilise le temps écoulé jusqu’à la fin des requêtes en vol. Le client valide ensuite le JSON. Une erreur de lecture fait échouer cet essai après écriture du rapport. Le test est lancé à la demande. [Client de mesure](../back/src/test/java/com/openclassrooms/mddapi/FeedLoadIT.java)
+Les percentiles au rang supérieur portent sur les lectures réussies, de l’envoi jusqu’à la réception du corps complet. Le débit utilise le temps écoulé jusqu’à la fin des requêtes en vol. Le client valide ensuite le JSON. Une erreur de lecture fait échouer cet essai après écriture du rapport. Le test est lancé à la demande. [Client de mesure](java/com/openclassrooms/mddapi/FeedLoadIT.java)
 
 ## Archiver les plans et comparer
 
-MySQL conserve un exemple du SQL exécuté pour chaque forme de requête. Après la charge, reprendre les deux tris réellement observés dans cette base et exécuter `EXPLAIN ANALYZE` pour chacun. Une sélection ambiguë ou absente fait échouer la commande. Si la requête évolue au point de changer sa forme, vérifier le SQL de la nouvelle révision et adapter le filtre à sa requête de lecture. [Requête du fil](../back/src/main/java/com/openclassrooms/mddapi/publishing/PublishedArticles.java)
+MySQL conserve un exemple du SQL exécuté pour chaque forme de requête. Après la charge, reprendre les deux tris réellement observés dans cette base et exécuter `EXPLAIN ANALYZE` pour chacun. Une sélection ambiguë ou absente fait échouer la commande. Si la requête évolue au point de changer sa forme, vérifier le SQL de la nouvelle révision et adapter le filtre à sa requête de lecture. [Requête du fil](../main/java/com/openclassrooms/mddapi/publishing/PublishedArticles.java)
 
 ```bash
 for order in ASC DESC; do
