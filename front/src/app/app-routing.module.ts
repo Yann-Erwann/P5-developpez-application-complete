@@ -23,6 +23,16 @@ const routes: Routes = [
     loadComponent: () => import('./pages/feed/feed.component').then(m => m.FeedComponent),
   },
   {
+    path: 'articles/new',
+    title: 'Créer un article · MDD',
+    loadComponent: () => import('./pages/articles/article-editor.component').then(m => m.ArticleEditorComponent),
+  },
+  {
+    path: 'articles/:id',
+    title: 'Article · MDD',
+    loadComponent: () => import('./pages/articles/article-detail.component').then(m => m.ArticleDetailComponent),
+  },
+  {
     path: 'topics',
     title: 'Thèmes · MDD',
     loadComponent: () => import('./pages/topics/topics.component').then(m => m.TopicsComponent),

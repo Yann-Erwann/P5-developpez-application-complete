@@ -1,0 +1,35 @@
+<app-private-navigation (signedOut)="showLogin()" />
+<main class="editor">
+  <a class="back" routerLink="/feed" aria-label="Retour aux articles"><img src="assets/ui/article-back.svg" alt=""></a>
+  <h1>Créer un nouvel article</h1>
+  @if (loading()) { <p role="status">Chargement des thèmes…</p> }
+  @else if (loadFailed()) {
+    <p role="alert">Les thèmes n’ont pas pu être chargés.</p>
+    <button type="button" (click)="loadTopics()">Réessayer</button>
+  } @else if (!topics().length) { <p role="status">Aucun thème disponible pour publier.</p> }
+  @else {
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <fieldset [disabled]="saving()">
+        <label class="sr-only" for="article-topic">Thème</label>
+        <select id="article-topic" formControlName="topicId" required [attr.aria-invalid]="form.controls.topicId.touched && form.controls.topicId.invalid"
+          [attr.aria-describedby]="form.controls.topicId.touched && form.controls.topicId.invalid ? 'topicId-error' : null">
+          <option [ngValue]="null" disabled>Sélectionner un thème</option>
+          @for (topic of topics(); track topic.id) { <option [ngValue]="topic.id">{{ topic.name }}</option> }
+        </select>
+        @if (form.controls.topicId.touched && form.controls.topicId.invalid) { <small id="topicId-error">Choisissez un thème.</small> }
+        <label class="sr-only" for="article-title">Titre de l’article</label>
+        <input id="article-title" formControlName="title" placeholder="Titre de l’article" required
+          [attr.aria-invalid]="form.controls.title.touched && form.controls.title.invalid"
+          [attr.aria-describedby]="form.controls.title.touched && form.controls.title.invalid ? 'title-error' : null">
+        @if (form.controls.title.touched && form.controls.title.invalid) { <small id="title-error">Saisissez un titre de 1 à 255 caractères.</small> }
+        <label class="sr-only" for="article-body">Contenu de l’article</label>
+        <textarea id="article-body" formControlName="body" placeholder="Contenu de l’article" required
+          [attr.aria-invalid]="form.controls.body.touched && form.controls.body.invalid"
+          [attr.aria-describedby]="form.controls.body.touched && form.controls.body.invalid ? 'body-error' : null"></textarea>
+        @if (form.controls.body.touched && form.controls.body.invalid) { <small id="body-error">Saisissez un contenu de 1 à 10 000 caractères.</small> }
+        <button class="publish" type="submit">{{ saving() ? 'Publication…' : 'Créer' }}</button>
+      </fieldset>
+    </form>
+  }
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+</main>

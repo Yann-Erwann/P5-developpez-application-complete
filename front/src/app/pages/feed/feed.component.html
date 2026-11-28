@@ -2,6 +2,7 @@
 <main>
   <h1 class="sr-only">Fil d’actualité</h1>
   <div class="toolbar">
+    <a class="create" routerLink="/articles/new">Créer un article</a>
     <button type="button" class="sort" [disabled]="state() === 'loading'" (click)="toggleOrder()"
       [attr.aria-label]="order() === 'desc' ? 'Trier du plus ancien au plus récent' : 'Trier du plus récent au plus ancien'">
       Trier par date <img src="assets/ui/feed-sort.svg" alt="" [class.ascending]="order() === 'asc'">
@@ -20,7 +21,7 @@
           <ul class="cards">
             @for (article of feed.items; track article.id) {
               <li><article>
-                <h2>{{ article.title }}</h2>
+                <h2><a [routerLink]="['/articles', article.id]">{{ article.title }}</a></h2>
                 <div class="metadata"><time [attr.datetime]="article.createdAt">{{ displayDate(article.createdAt) }}</time>
                   <span>{{ article.author.username }}</span></div>
                 <p>{{ article.excerpt }}</p>

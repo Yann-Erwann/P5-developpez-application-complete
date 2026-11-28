@@ -1,0 +1,58 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test } from '@playwright/test';
+
+test('un membre publie, relit puis retrouve son article dans le fil', async ({ page, isMobile }, testInfo) => {
+  const username = 'auteur-' + randomUUID().slice(0, 8);
+  const password = 'Aa9!' + randomUUID();
+  const csrf = await (await page.request.get('/api/csrf')).json();
+  const registration = await page.request.post('/api/users', {
+    headers: { 'X-CSRF-TOKEN': csrf.token }, data: { username, email: username + '@example.test', password },
+  });
+  expect(registration.status()).toBe(201);
+  await page.goto('/articles/new');
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByLabel('E-mail ou nom d’utilisateur').fill(username);
+  await page.getByLabel('Mot de passe', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Se connecter' }).press('Enter');
+  await page.getByRole('link', { name: 'Créer un article' }).press('Enter');
+  const select = page.getByLabel('Thème', { exact: true });
+  const title = page.getByLabel('Titre de l’article');
+  const body = page.getByLabel('Contenu de l’article');
+  await select.selectOption({ label: 'TypeScript' });
+  await select.press('Tab');
+  await expect(title).toBeFocused();
+  const headline = 'Pratiques de typage – ' + username;
+  await title.fill(headline);
+  await title.press('Tab');
+  await expect(body).toBeFocused();
+  const content = 'Voici un exemple de composant.\n<em>Ce texte reste littéral.</em>';
+  await body.fill(content);
+  await page.screenshot({ path: testInfo.outputPath('creation.png'), fullPage: true });
+  await body.press('Tab');
+  const publish = page.getByRole('button', { name: 'Créer', exact: true });
+  await expect(publish).toBeFocused();
+  await publish.press('Enter');
+  await expect(page).toHaveURL(/\/articles\/\d+$/);
+  await page.reload();
+  const article = page.getByRole('article');
+  await expect(article.getByRole('heading')).toHaveText(headline);
+  await expect(article).toContainText(username);
+  await expect(article).toContainText('TypeScript');
+  await expect(article.locator('.body')).toHaveText(content);
+  await expect(article.locator('em')).toHaveCount(0);
+  await expect(article.locator('time')).toHaveAttribute('datetime', /Z$/);
+  await expect(page.getByRole('region', { name: 'Commentaires' })).toContainText('Aucun commentaire');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('detail.png'), fullPage: true });
+  await page.getByRole('link', { name: 'Retour aux articles' }).press('Enter');
+  await expect(page.getByRole('article')).toHaveCount(0);
+  if (isMobile) await page.getByRole('button', { name: 'Ouvrir le menu' }).press('Enter');
+  await page.getByRole('link', { name: 'Thèmes', exact: true }).press('Enter');
+  const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'TypeScript', exact: true }) });
+  await card.getByRole('button', { name: 'S’abonner', exact: true }).press('Enter');
+  await expect(card.getByRole('button', { name: 'Déjà abonné' })).toBeDisabled();
+  if (isMobile) await page.getByRole('button', { name: 'Ouvrir le menu' }).press('Enter');
+  await page.getByRole('link', { name: 'Articles', exact: true }).press('Enter');
+  await page.getByRole('link', { name: headline }).press('Enter');
+  await expect(page.getByRole('heading', { name: headline })).toBeVisible();
+});

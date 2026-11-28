@@ -1,0 +1,33 @@
+<app-private-navigation (signedOut)="showLogin()" />
+<main class="detail">
+  <a class="back" routerLink="/feed" aria-label="Retour aux articles"><img src="assets/ui/article-back.svg" alt=""></a>
+  @let result = state();
+  @switch (result.status) {
+    @case ('loading') { <p role="status">Chargement de l’article…</p> }
+    @case ('missing') { <h1>Article introuvable</h1> }
+    @case ('error') { <p role="alert">L’article n’a pas pu être chargé.</p><button type="button" (click)="retry()">Réessayer</button> }
+    @case ('ready') {
+      @let article = result.article;
+      <article>
+        <h1>{{ article.title }}</h1>
+        <div class="metadata">
+          <time [attr.datetime]="article.createdAt">{{ displayDate(article.createdAt) }}</time>
+          <span>{{ article.author.username }}</span><span>{{ article.topic.name }}</span>
+        </div>
+        <p class="body">{{ article.body }}</p>
+      </article>
+      <section aria-labelledby="comments">
+        <h2 id="comments">Commentaires</h2>
+        @if (!article.comments.length) { <p>Aucun commentaire pour le moment.</p> }
+        @else {
+          <ol>
+            @for (comment of article.comments; track comment.id) {
+              <li><div>{{ comment.author.username }}<br><time [attr.datetime]="comment.createdAt">{{ displayDate(comment.createdAt) }}</time></div>
+                <p class="body">{{ comment.body }}</p></li>
+            }
+          </ol>
+        }
+      </section>
+    }
+  }
+</main>

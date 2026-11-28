@@ -1,6 +1,6 @@
 # P5 · Monde de Dév (MDD)
 
-MDD est le réseau social de développeurs d’ORION. Après connexion, le fil **Articles** affiche les publications des thèmes suivis. Le menu donne accès au catalogue **Thèmes** et au **Profil**, où le titulaire peut gérer ses identifiants et ses abonnements. La publication d’un article, son détail et les commentaires constituent les prochains lots. [Maquette ordinateur et mobile](https://www.figma.com/design/ZdYicktMLu5xuwBtzmcvV4/Maquettes-MDD--desktop-et-mobile---Copy-?node-id=0-1)
+MDD est le réseau social de développeurs d’ORION. Après connexion, le fil **Articles** affiche les publications des thèmes suivis. Le menu donne accès au catalogue **Thèmes** et au **Profil**, où le titulaire peut gérer ses identifiants et ses abonnements. Depuis le fil, un membre peut publier un article et ouvrir son détail. L’ajout de commentaires constitue le prochain lot. [Maquette ordinateur et mobile](https://www.figma.com/design/ZdYicktMLu5xuwBtzmcvV4/Maquettes-MDD--desktop-et-mobile---Copy-?node-id=0-1)
 
 ## Démarrer le parcours
 
@@ -35,7 +35,7 @@ Le projet cible une démonstration pédagogique isolée. Le frontend utilise Ang
 
    Utiliser le même préfixe `sudo docker compose --env-file "$MDD_MYSQL_SECRETS_DIR/compose.env" -f compose.yaml` pour les commandes `exec`, `ps` et `stop` de ce guide.
 
-2. Dans le même terminal, démarrer l’API. Flyway crée les tables des comptes, des sessions, des thèmes, des abonnements et des articles.
+2. Dans le même terminal, démarrer l’API. Flyway crée les tables des comptes, des sessions, des thèmes, des abonnements, des articles et des commentaires.
 
    ```bash
    cd back
@@ -78,6 +78,12 @@ Dans **Thèmes**, choisir **S’abonner** sur la carte souhaitée. Après confir
 ## Lire son fil d’actualité
 
 Dans **Articles**, les publications des thèmes suivis apparaissent de la plus récente à la plus ancienne. **Trier par date** inverse l’ordre et revient à la première page. Le fil affiche 20 articles par page. Un compte sans publication dans ses abonnements peut ouvrir **Consulter les thèmes** depuis le fil vide.
+
+## Publier et lire un article
+
+Dans **Articles**, choisir **Créer un article**. Sélectionner un thème du catalogue, saisir le titre (255 caractères au maximum) et le contenu (10 000 caractères au maximum), puis choisir **Créer**. Le détail s’ouvre avec le texte complet, le thème, le nom de l’auteur connecté et la date de publication.
+
+Un membre peut publier dans un thème avant de s’y abonner. Pour retrouver ensuite l’article dans son fil, suivre ce thème. Le titre dans le fil ouvre le détail. Les membres connectés peuvent aussi l’ouvrir directement par son adresse. Les commentaires existants y figurent dans l’ordre de publication. [Contrat HTTP](back/openapi.yaml)
 
 ## Préparer le catalogue et le fil de recette
 
