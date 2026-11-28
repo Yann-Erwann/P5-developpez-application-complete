@@ -85,9 +85,9 @@ Dans **Articles**, les publications des thèmes suivis apparaissent de la plus r
 
 Dans **Articles**, choisir **Créer un article**. Sélectionner un thème du catalogue, saisir le titre (255 caractères au maximum) et le contenu (10 000 caractères au maximum), puis choisir **Créer**. Le détail s’ouvre avec le texte complet, le thème, le nom de l’auteur connecté et la date de publication.
 
-Un membre peut publier dans un thème avant de s’y abonner. Pour retrouver ensuite l’article dans son fil, suivre ce thème. Le titre dans le fil ouvre le détail. Les membres connectés peuvent aussi l’ouvrir directement par son adresse. Les commentaires y figurent dans l’ordre de publication.
+Un membre peut publier dans un thème avant de s’y abonner. Pour retrouver ensuite l’article dans son fil, suivre ce thème. Le titre dans le fil ouvre le détail. Les membres connectés peuvent aussi l’ouvrir directement par son adresse. Les commentaires y figurent dans l’ordre de publication, par pages de 20. Les boutons sous la discussion permettent de changer de page en conservant un brouillon.
 
-Sous **Commentaires**, saisir le texte puis choisir **Envoyer le commentaire** (l’icône en forme d’avion en papier). Chaque commentaire accepte jusqu’à 10 000 caractères et appartient à l’article ouvert. Le nom du membre connecté et la date de publication apparaissent automatiquement. Au clavier, la touche Tab mène du champ au bouton et Entrée envoie le commentaire. [Contrat HTTP](back/openapi.yaml)
+Sous **Commentaires**, saisir le texte puis choisir **Envoyer le commentaire** (l’icône en forme d’avion en papier). Chaque commentaire accepte jusqu’à 10 000 caractères et appartient à l’article ouvert. Un membre peut envoyer dix commentaires par minute, tous articles confondus. Le nom du membre connecté et la date de publication apparaissent automatiquement. Au clavier, la touche Tab mène du champ au bouton et Entrée envoie le commentaire. [Contrat HTTP](back/openapi.yaml)
 
 ## Préparer le catalogue et le fil de recette
 

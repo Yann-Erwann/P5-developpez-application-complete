@@ -8,6 +8,8 @@ time { font-size: 14px; }
 form { display: flex; align-items: center; gap: 14px; margin: 32px 0 12px 6%; }
 textarea { flex: 1; min-width: 0; min-height: 118px; padding: 12px; border: 1px solid var(--mdd-ink); border-radius: 12px; resize: vertical; font: inherit; }
 button { flex: none; padding: 4px; background: transparent; border: 0; border-radius: 6px; }
+nav { display: flex; justify-content: space-between; gap: 12px; }
+nav button { border: 1px solid currentColor; padding: 6px 10px; }
 button img { display: block; }
 button[aria-disabled="true"] { opacity: .6; cursor: wait; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

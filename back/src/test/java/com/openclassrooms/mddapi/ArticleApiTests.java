@@ -3,6 +3,9 @@ package com.openclassrooms.mddapi;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -126,6 +129,44 @@ class ArticleApiTests extends SessionHttpFixture {
         assertProblem(call("POST", endpoint, a.cookie(), a.token(), null), 415);
         assertProblem(call("POST", "/api/articles/" + Long.MAX_VALUE + "/comments", a.cookie(), a.token(), valid), 404);
         assertThat(json.readTree(call("GET", article, a.cookie(), null, null).body()).required("comments")).isEmpty();
+    }
+
+    @Test
+    void limitsCommentWritesAndPagesAnExistingDiscussionWithTiedDates() throws Exception {
+        var author = account();
+        var session = authenticate(author);
+        createTopic();
+        String article = publish(session);
+        long articleId = Long.parseLong(article.substring(article.lastIndexOf('/') + 1));
+        for (int n = 0; n < 21; n++) {
+            jdbc.update("INSERT INTO mdd_comment(article_id, author_id, body, created_at) VALUES (?, ?, ?, '2026-01-01')",
+                    articleId, author.id(), "comment-" + n);
+        }
+        var page = json.readTree(call("GET", article, session.cookie(), null, null).body());
+        assertThat(page.required("comments")).hasSize(20);
+        long cursor = page.required("nextCommentCursor").longValue();
+        var last = json.readTree(call("GET", article + "?afterComment=" + cursor, session.cookie(), null, null).body());
+        assertThat(last.required("comments").findValuesAsText("body")).containsExactly("comment-20");
+        assertThat(last.required("nextCommentCursor").isNull()).isTrue();
+
+        for (int n = 0; n < 9; n++) {
+            assertThat(call("POST", article + "/comments", session.cookie(), session.token(), "{\"body\":\"OK\"}").statusCode())
+                    .isEqualTo(201);
+        }
+        var start = new CountDownLatch(1);
+        Callable<Integer> publish = () -> {
+            start.await();
+            return call("POST", article + "/comments", session.cookie(), session.token(), "{\"body\":\"OK\"}").statusCode();
+        };
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var first = pool.submit(publish);
+            var second = pool.submit(publish);
+            start.countDown();
+            assertThat(List.of(first.get(), second.get())).containsExactlyInAnyOrder(201, 429);
+        }
+        var limited = call("POST", article + "/comments", session.cookie(), session.token(), "{\"body\":\"OK\"}");
+        assertProblem(limited, 429);
+        assertThat(limited.headers().firstValue("Retry-After")).contains("60");
     }
 
     private String publish(Session session) throws Exception {

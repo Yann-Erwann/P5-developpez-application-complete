@@ -8,7 +8,7 @@ describe('ArticleCommentsComponent', () => {
   let fixture: ComponentFixture<ArticleCommentsComponent>;
   let http: HttpTestingController;
   const article: ArticleDetail = { id: 12, title: 'Titre', body: 'Article', topic: { id: 1, name: 'Java' },
-    author: { id: 5, username: 'alice' }, createdAt: '2026-11-20T12:00:00Z', comments: [] };
+    author: { id: 5, username: 'alice' }, createdAt: '2026-11-20T12:00:00Z', comments: [], nextCommentCursor: null };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -59,6 +59,22 @@ describe('ArticleCommentsComponent', () => {
     expect(token.cancelled).toBeTrue();
     expect(thread.body.value).toBe('');
     http.expectNone('/api/articles/13/comments');
+  });
+
+  it('changes discussion pages without losing a draft or retaining the previous comments', () => {
+    const thread = fixture.componentInstance;
+    fixture.componentRef.setInput('article', { ...article, nextCommentCursor: 42 });
+    fixture.detectChanges();
+    thread.body.setValue('Brouillon');
+    thread.changePage(true);
+    http.expectOne('/api/articles/12?afterComment=42').flush({ ...article, comments: [
+      { id: 43, body: 'Suite', author: article.author, createdAt: article.createdAt },
+    ] });
+    expect(thread.comments().map(c => c.body)).toEqual(['Suite']);
+    thread.changePage(false);
+    http.expectOne('/api/articles/12').flush({ ...article, nextCommentCursor: 42 });
+    expect(thread.comments()).toEqual([]);
+    expect(thread.body.value).toBe('Brouillon');
   });
 
   it('notifies the detail page if the article or session disappeared', () => {

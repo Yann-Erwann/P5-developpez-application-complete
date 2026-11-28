@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: MDD — Identité, profil, thèmes et articles
-  version: 0.8.0
+  version: 0.9.0
 paths:
   /api/csrf:
     get:
@@ -366,9 +366,13 @@ paths:
           in: path
           required: true
           schema: { type: integer, format: int64 }
+        - name: afterComment
+          in: query
+          description: Identifiant fourni dans nextCommentCursor. Un curseur absent commence la discussion. Un identifiant inconnu ou issu d’un autre article donne une page vide.
+          schema: { type: integer, format: int64, minimum: 1 }
       responses:
         '200':
-          description: Article complet et commentaires triés par date puis identifiant croissants.
+          description: Article complet et page de 20 commentaires au plus, triés par date puis identifiant croissants.
           headers:
             Cache-Control:
               $ref: '#/components/headers/NoStore'
@@ -386,7 +390,7 @@ paths:
     post:
       operationId: createArticleComment
       summary: Ajouter un commentaire de premier niveau à un article
-      description: Un membre connecté peut commenter tout article existant. L’auteur et la date UTC sont attribués côté serveur.
+      description: Un membre connecté peut commenter tout article existant dans la limite de dix publications de commentaire par minute glissante, tous articles confondus. L’auteur et la date UTC sont attribués côté serveur.
       parameters:
         - name: id
           in: path
@@ -428,6 +432,8 @@ paths:
           $ref: '#/components/responses/PublicationTooLarge'
         '415':
           $ref: '#/components/responses/JsonRequired'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/feed:
     get:
       operationId: getFeed
@@ -671,7 +677,7 @@ components:
         name: { type: string }
     ArticleDetail:
       type: object
-      required: [id, topic, author, title, body, createdAt, comments]
+      required: [id, topic, author, title, body, createdAt, comments, nextCommentCursor]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
@@ -681,8 +687,14 @@ components:
           $ref: '#/components/schemas/ArticleTopic'
         author:
           $ref: '#/components/schemas/PublicAuthor'
+        nextCommentCursor:
+          type: integer
+          format: int64
+          nullable: true
+          description: Dernier identifiant de cette page si une suite existe, sinon null.
         comments:
           type: array
+          maxItems: 20
           items:
             $ref: '#/components/schemas/ArticleComment'
     ArticleComment:

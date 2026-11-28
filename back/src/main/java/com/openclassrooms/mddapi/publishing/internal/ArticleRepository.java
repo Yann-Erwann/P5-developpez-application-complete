@@ -38,7 +38,7 @@ class ArticleRepository {
         return inserted == 0 ? OptionalLong.empty() : OptionalLong.of(generatedId(key));
     }
 
-    Optional<ArticleDetail> find(long id) {
+    Optional<ArticleDetail> find(long id, Long afterComment) {
         var article = jdbc.sql("""
                 SELECT a.id, a.title, a.body, a.created_at, a.author_id, u.username, a.topic_id, t.name
                 FROM mdd_article a JOIN mdd_account u ON u.id = a.author_id
@@ -46,13 +46,33 @@ class ArticleRepository {
                 """).param(id).query((row, index) -> new Header(row.getLong("id"),
                         new Topic(row.getLong("topic_id"), row.getString("name")), row.getString("title"),
                         row.getString("body"), author(row), date(row))).optional();
-        return article.map(a -> new ArticleDetail(a.id(), a.topic(), a.title(), a.body(), a.author(), a.createdAt(),
-                comments(a.id())));
+        return article.map(a -> {
+            var page = comments(a.id(), afterComment);
+            boolean more = page.size() > ArticleDetail.COMMENTS_PER_PAGE;
+            var visible = more ? page.subList(0, ArticleDetail.COMMENTS_PER_PAGE) : page;
+            return new ArticleDetail(a.id(), a.topic(), a.title(), a.body(), a.author(), a.createdAt(),
+                    visible, more ? visible.getLast().id() : null);
+        });
     }
 
-    private List<ArticleDetail.Comment> comments(long articleId) {
-        return jdbc.sql(SELECT_COMMENT + "WHERE c.article_id = ? ORDER BY c.created_at, c.id")
-                .param(articleId).query(ArticleRepository::comment).list();
+    private List<ArticleDetail.Comment> comments(long articleId, Long afterComment) {
+        String cursor = afterComment == null ? "" : """
+                JOIN mdd_comment anchor ON anchor.id = :after AND anchor.article_id = c.article_id
+                    AND (c.created_at > anchor.created_at OR (c.created_at = anchor.created_at AND c.id > anchor.id))
+                """;
+        var query = jdbc.sql(SELECT_COMMENT + cursor + "WHERE c.article_id = :article ORDER BY c.created_at, c.id LIMIT :limit")
+                .param("article", articleId).param("limit", ArticleDetail.COMMENTS_PER_PAGE + 1);
+        if (afterComment != null) query = query.param("after", afterComment);
+        return query.query(ArticleRepository::comment).list();
+    }
+
+    boolean canPostComment(long authorId) {
+        // Serialize writers for this member before counting committed comments in the current minute.
+        jdbc.sql("SELECT id FROM mdd_account WHERE id = ? FOR UPDATE").param(authorId).query(Long.class).single();
+        return !jdbc.sql("""
+                SELECT EXISTS(SELECT 1 FROM mdd_comment WHERE author_id = ?
+                    AND created_at > UTC_TIMESTAMP(6) - INTERVAL 1 MINUTE LIMIT 1 OFFSET 9)
+                """).param(authorId).query(Boolean.class).single();
     }
 
     Optional<ArticleDetail.Comment> addComment(long articleId, long authorId, String body) {

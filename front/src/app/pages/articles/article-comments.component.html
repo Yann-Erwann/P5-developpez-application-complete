@@ -9,12 +9,18 @@
       }
     </ol>
   }
+  @if (previousCursors().length || nextCursor()) {
+    <nav aria-label="Pages de commentaires">
+      <button type="button" [disabled]="!previousCursors().length || loading() || sending()" (click)="changePage(false)">Commentaires précédents</button>
+      <button type="button" [disabled]="!nextCursor() || loading() || sending()" (click)="changePage(true)">Commentaires suivants</button>
+    </nav>
+  }
   <form (submit)="$event.preventDefault(); send()" [attr.aria-busy]="sending()">
     <label class="sr-only" for="comment-body">Votre commentaire</label>
     <textarea id="comment-body" [formControl]="body" [readOnly]="sending()" placeholder="Écrivez ici votre commentaire"
       [attr.aria-invalid]="body.touched && body.invalid"
       [attr.aria-describedby]="body.touched && body.invalid ? 'comment-validation' : null"></textarea>
-    <button type="submit" aria-label="Envoyer le commentaire" [attr.aria-disabled]="sending()">
+    <button type="submit" aria-label="Envoyer le commentaire" [attr.aria-disabled]="sending() || loading()">
       <img src="assets/ui/send-comment.svg" alt="">
     </button>
   </form>

@@ -20,6 +20,7 @@ export interface ArticleComment {
 export interface ArticleDetail extends Omit<FeedArticle, 'excerpt'> {
   body: string;
   comments: ArticleComment[];
+  nextCommentCursor: number | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -36,7 +37,8 @@ export class ArticlesApi {
       this.http.post<ArticleComment>(`/api/articles/${articleId}/comments`, { body }, { headers })));
   }
 
-  detail(id: string): Observable<ArticleDetail> {
-    return this.http.get<ArticleDetail>('/api/articles/' + encodeURIComponent(id));
+  detail(id: string, afterComment: number | null = null): Observable<ArticleDetail> {
+    const params = afterComment === null ? undefined : { afterComment };
+    return this.http.get<ArticleDetail>('/api/articles/' + encodeURIComponent(id), { params });
   }
 }

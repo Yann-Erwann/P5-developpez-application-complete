@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
@@ -61,9 +62,17 @@ class ArticleController {
     }
 
     @GetMapping("/{id}")
-    ResponseEntity<ArticleDetail> detail(@PathVariable long id) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(articles.find(id)
+    ResponseEntity<ArticleDetail> detail(@PathVariable long id, @RequestParam(required = false) Long afterComment) {
+        if (afterComment != null && afterComment <= 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(articles.find(id, afterComment)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+    }
+
+    @ExceptionHandler(ArticleService.CommentRateLimitExceeded.class)
+    ResponseEntity<ProblemDetail> commentRateLimit() {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.RETRY_AFTER, "60").header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_PROBLEM_JSON_VALUE)
+                .body(ProblemDetail.forStatus(HttpStatus.TOO_MANY_REQUESTS));
     }
 
     @ExceptionHandler(ResponseStatusException.class)

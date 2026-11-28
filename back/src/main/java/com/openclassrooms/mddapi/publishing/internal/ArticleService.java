@@ -13,18 +13,21 @@ class ArticleService {
         this.articles = articles;
     }
 
+    static final class CommentRateLimitExceeded extends RuntimeException {}
+
     @Transactional
     public OptionalLong publish(long authorId, ArticleDraft draft) {
         return articles.publish(authorId, draft);
     }
 
     @Transactional(readOnly = true)
-    public Optional<ArticleDetail> find(long id) {
-        return articles.find(id);
+    public Optional<ArticleDetail> find(long id, Long afterComment) {
+        return articles.find(id, afterComment);
     }
 
     @Transactional
     public Optional<ArticleDetail.Comment> comment(long articleId, long authorId, String body) {
+        if (!articles.canPostComment(authorId)) throw new CommentRateLimitExceeded();
         return articles.addComment(articleId, authorId, body);
     }
 }
