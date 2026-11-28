@@ -167,6 +167,14 @@ mise exec -- npm run build
 mise exec -- npm test -- --watch=false --browsers=ChromeHeadless --code-coverage
 ```
 
+**Contrat du client Angular.** Le contrôle TypeScript compare les corps JSON envoyés par le client et les types de réponse qu’il consomme aux déclarations générées depuis OpenAPI. Les assertions et les dépendances de test se trouvent dans `contract-tests/`. Depuis `front/`, avec les dépendances Angular installées, exécuter les trois commandes suivantes.
+
+```bash
+mise exec -- npm ci --prefix ../contract-tests --ignore-scripts
+mise exec -- ../contract-tests/node_modules/.bin/openapi-typescript ../back/openapi.yaml -o ../back/target/openapi/types.d.ts
+mise exec -- ./node_modules/.bin/tsc -p ../contract-tests
+```
+
 Les rapports de couverture sont disponibles après exécution dans `back/target/site/jacoco/index.html` et `front/coverage/front/index.html`.
 
 **CI GitHub Actions.** Le [workflow](.github/workflows/ci.yml) exécute les commandes ci-dessus sur les pull requests, sur les changements de `main` et à la demande. Les jobs `Backend verification` et `Frontend verification` conservent les rapports disponibles pendant 14 jours. Chacun échoue si la compilation ou les tests échouent, si son rapport de couverture manque ou si la couverture globale des lignes mesurées par son outil est inférieure à **70 %**. JaCoCo applique le seuil pendant `verify` et Karma pendant les tests avec `--code-coverage`. Playwright se lance séparément.

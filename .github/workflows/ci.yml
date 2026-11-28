@@ -73,6 +73,11 @@ jobs:
           mise install
       - name: Install frontend dependencies
         run: mise exec -- npm ci
+      - name: Check Angular client types against OpenAPI
+        run: |
+          mise exec -- npm ci --prefix ../contract-tests --ignore-scripts
+          mise exec -- ../contract-tests/node_modules/.bin/openapi-typescript ../back/openapi.yaml -o ../back/target/openapi/types.d.ts
+          mise exec -- ./node_modules/.bin/tsc -p ../contract-tests
       - name: Build frontend
         run: mise exec -- npm run build
       - name: Run frontend tests and coverage

@@ -1,0 +1,8 @@
+{
+  "extends": "../front/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "paths": { "rxjs": ["node_modules/rxjs"] }
+  },
+  "files": ["angular-http.contract.ts"]
+}

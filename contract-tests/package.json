@@ -1,0 +1,7 @@
+{
+  "name": "mdd-contract-tests",
+  "private": true,
+  "devDependencies": {
+    "openapi-typescript": "7.13.0"
+  }
+}
