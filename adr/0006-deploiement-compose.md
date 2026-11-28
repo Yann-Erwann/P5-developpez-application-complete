@@ -19,3 +19,5 @@ Pour le retour arrière, associer la sauvegarde MySQL au commit déployé. Une s
 ## Vérification
 
 Depuis une révision identifiée, lancer `docker compose -f docker/compose.yaml up -d --build --wait` après la préparation des secrets. Ouvrir directement `/register`, créer un compte, se connecter et retrouver le fil. Arrêter puis relancer la pile et vérifier la connexion avec le même compte et le même certificat d’autorité. [Préparation et lancement](../README.md#préparer-les-secrets)
+
+La CI sauvegarde un membre et son article, importe la base sur un volume neuf et vérifie que le membre retrouve le même article après reconnexion. Elle vérifie aussi le refus d’un import dans la base remplie et le rejet de l’ancienne session. [Vérification du déploiement](../.github/workflows/deployment.yml)
