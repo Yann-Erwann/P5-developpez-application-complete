@@ -1,0 +1,14 @@
+$mobile-max: 600px;
+
+@mixin card-surface {
+  border-radius: var(--mdd-radius-medium);
+  background: var(--mdd-surface-card);
+  overflow-wrap: anywhere;
+}
+
+@mixin outlined-field {
+  border: 2px solid var(--mdd-field-border);
+  border-radius: var(--mdd-radius-medium);
+  background: var(--mdd-surface-page);
+  color: inherit;
+}

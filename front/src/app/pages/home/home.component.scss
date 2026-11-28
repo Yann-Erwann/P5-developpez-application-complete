@@ -1,3 +1,5 @@
+@use '../../../styles/foundations' as ui;
+
 .home {
   display: grid;
   justify-items: center;
@@ -14,7 +16,7 @@ a {
   place-items: center;
   width: 156px;
   height: 40px;
-  border-radius: 8px;
+  border-radius: var(--mdd-radius-medium);
   color: inherit;
   font-weight: 600;
   text-decoration: none;
@@ -29,7 +31,7 @@ nav {
 
 a:hover { background: rgb(108 92 207 / 8%); }
 
-@media (max-width: 600px) {
+@media (max-width: ui.$mobile-max) {
   .home { padding-top: clamp(48px, 10vh, 76px); gap: 54px; }
   img { width: min(225px, 80vw); }
   nav {

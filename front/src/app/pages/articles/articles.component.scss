@@ -1,21 +1,22 @@
+@use '../../../styles/foundations' as ui;
+
 main { position: relative; padding: 28px 4%; overflow-wrap: anywhere; }
 .back { display: grid; place-items: center; width: 48px; height: 44px; position: absolute; left: 12px; top: 18px; }
 .back img { transform: rotate(180deg); }
-h1 { margin: 0 0 30px; font-size: 24px; }
+h1 { margin: 0 0 30px; font-size: var(--mdd-text-heading); }
 .editor { text-align: center; }
 form { width: min(100%, 281px); margin: 0 auto; }
-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 16px; }
-input, select, textarea { width: 100%; border: 2px solid #7763c5; border-radius: 8px; padding: 10px; background: white; color: inherit; font: inherit; font-size: 20px; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: var(--mdd-space-large); }
+input, select, textarea { @include ui.outlined-field; width: 100%; padding: 10px; font: inherit; font-size: var(--mdd-text-large); }
 input, select { min-height: 48px; }
 textarea { min-height: 212px; resize: vertical; }
 .publish { margin: 12px auto 0; width: 139px; height: 40px; border: 0; color: white; font-weight: 700; background: transparent url("../../../assets/ui/mobile-unfollowed.svg") center no-repeat; }
 small, [role="alert"] { color: var(--mdd-alert); }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .detail { padding-left: max(80px, 8%); }
 .detail h1 { font-weight: 600; }
-.metadata { font-size: 20px; display: flex; flex-wrap: wrap; gap: 12px 28px; }
+.metadata { font-size: var(--mdd-text-large); display: flex; flex-wrap: wrap; gap: 12px 28px; }
 .body { white-space: pre-wrap; line-height: 1.4; }
-@media (max-width: 600px) {
+@media (max-width: ui.$mobile-max) {
   main, .detail { padding: 18px 14px; }
   .back { top: 10px; left: 6px; }
   .editor { padding-top: 62px; }

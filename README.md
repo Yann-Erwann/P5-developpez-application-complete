@@ -2,6 +2,8 @@
 
 MDD est le réseau social de développeurs d’ORION. Après connexion, le fil **Articles** affiche les publications des thèmes suivis. Le menu donne accès au catalogue **Thèmes** et au **Profil**, où le titulaire peut gérer ses identifiants et ses abonnements. Depuis le fil, un membre peut publier un article, ouvrir son détail et participer à la discussion. [Maquette ordinateur et mobile](https://www.figma.com/design/ZdYicktMLu5xuwBtzmcvV4/Maquettes-MDD--desktop-et-mobile---Copy-?node-id=0-1)
 
+Les valeurs et styles partagés par l'interface sont décrits dans les [fondations visuelles](front/src/styles/README.md).
+
 ## Démarrer le parcours
 
 Le projet cible une démonstration pédagogique isolée. Le frontend utilise Angular 19 et NgRx Signals avec Node 22. Le backend utilise Java 21, Spring Boot 3.5 et MySQL 8.4. Angular 19 et Spring Boot 3.5 ont atteint la fin du support communautaire. [Support Angular](https://angular.dev/reference/versions) · [Annonce Spring](https://spring.io/blog/2026/06/25/spring-boot-3-5-16-available-now/)

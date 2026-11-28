@@ -1,3 +1,5 @@
+@use '../../../styles/foundations' as ui;
+
 :host { display: grid; justify-items: center; margin-top: auto; }
 button {
   width: 167px;
@@ -5,16 +7,16 @@ button {
   min-height: 40px;
   padding: 0 4px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--mdd-radius-medium);
   background: transparent url("../../../assets/ui/unfollowed.svg") no-repeat center;
   color: white;
   font-weight: 700;
 }
 button.following { background-image: url("../../../assets/ui/following.svg"); color: #141414; cursor: default; }
 button[aria-busy="true"] { cursor: wait; }
-p { margin: 8px 0 0; font-size: 14px; color: var(--mdd-alert); }
+p { margin: 8px 0 0; font-size: var(--mdd-text-small); color: var(--mdd-alert); }
 
-@media (max-width: 600px) {
+@media (max-width: ui.$mobile-max) {
   button { width: 139px; background-image: url("../../../assets/ui/mobile-unfollowed.svg"); }
   button.following { background-image: url("../../../assets/ui/mobile-following.svg"); }
   button.remove { width: 164px; background-image: url("../../../assets/ui/mobile-unsubscribe.svg"); }
