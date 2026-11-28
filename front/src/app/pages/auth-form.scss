@@ -1,3 +1,5 @@
+@use '../../styles/foundations' as ui;
+
 .auth-form {
   position: relative;
   display: flex;
@@ -19,7 +21,7 @@
 .back img { transform: rotate(180deg); }
 .mobile-brand { display: none; }
 
-h1 { margin: 0 0 36px; font-size: 24px; line-height: 1.25; font-weight: 400; }
+h1 { margin: 0 0 36px; font-size: var(--mdd-text-heading); line-height: 1.25; font-weight: 400; }
 
 form { display: grid; gap: 20px; width: min(100%, 250px); }
 .field { display: grid; gap: 2px; }
@@ -28,13 +30,13 @@ input {
   width: 100%;
   height: 50px;
   border: 1px solid var(--mdd-ink);
-  border-radius: 8px;
+  border-radius: var(--mdd-radius-medium);
   padding: 0 12px;
-  background: white;
+  background: var(--mdd-surface-page);
   color: inherit;
 }
 
-small, p[role="alert"] { margin: 0; color: var(--mdd-alert); font-size: 14px; }
+small, p[role="alert"] { margin: 0; color: var(--mdd-alert); font-size: var(--mdd-text-small); }
 
 button {
   justify-self: center;
@@ -50,7 +52,7 @@ button {
 
 button:hover:not(:disabled) { filter: brightness(.9); }
 
-@media (max-width: 600px) {
+@media (max-width: ui.$mobile-max) {
   .brand-bar { display: none; }
   .auth-form { padding-top: 84px; }
   .back { top: 28px; left: 9%; }

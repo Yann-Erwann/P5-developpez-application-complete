@@ -32,7 +32,7 @@
         (focus)="passwordFocused.set(true)" aria-describedby="password-hint"
         [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid">
       <small id="password-hint"
-        [class.visually-hidden]="!(form.controls.password.invalid && (passwordFocused() || form.controls.password.touched))"
+        [class.sr-only]="!(form.controls.password.invalid && (passwordFocused() || form.controls.password.touched))"
         [class.hint]="!form.controls.password.touched">
         Au moins 8 caractères, avec une minuscule, une majuscule, un chiffre et un caractère spécial.
         @if (form.controls.password.value.length > 1024) { Le mot de passe est trop long. }

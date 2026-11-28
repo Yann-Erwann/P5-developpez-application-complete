@@ -1,7 +1,7 @@
 <app-private-navigation (signedOut)="showLogin()" />
 
 <main>
-  <h1>Thèmes</h1>
+  <h1 class="sr-only">Thèmes</h1>
   @switch (state()) {
     @case ('loading') { <p class="message" role="status">Chargement des thèmes…</p> }
     @case ('error') {

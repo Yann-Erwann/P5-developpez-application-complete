@@ -1,3 +1,5 @@
+@use '../../styles/foundations' as ui;
+
 .desktop-nav, .drawer { display: flex; align-items: center; gap: 28px; }
 nav a, nav button, .open-menu {
   padding: 0;
@@ -6,9 +8,9 @@ nav a, nav button, .open-menu {
   color: inherit;
 }
 
-nav .logout { color: var(--mdd-alert); font-weight: 600; font-size: 14px; }
+nav .logout { color: var(--mdd-alert); font-weight: 600; font-size: var(--mdd-text-small); }
 .logout:hover { text-decoration: underline; }
-nav .current { color: var(--mdd-accent); font-size: 20px; }
+nav .current { color: var(--mdd-accent); font-size: var(--mdd-text-large); }
 .open-menu { display: none; }
 
 dialog {
@@ -29,14 +31,14 @@ dialog::backdrop { background: rgb(0 0 0 / 20%); }
 .drawer .close { font-size: 28px; width: 44px; height: 44px; }
 .drawer .profile-link { margin-top: auto; }
 
-nav a { text-decoration: none; font-size: 20px; }
+nav a { text-decoration: none; font-size: var(--mdd-text-large); }
 nav a:hover { text-decoration: underline; }
 .profile-link { display: grid; place-items: center; width: 48px; height: 48px; }
 .profile-link.current { background: url("../../assets/ui/profile-ring.svg") no-repeat center; }
 .profile-link.current img { transform: scaleX(-1); }
 p[role="alert"] { margin: 16px 22px; color: var(--mdd-alert); }
 
-@media (max-width: 600px) {
+@media (max-width: ui.$mobile-max) {
   .desktop-nav { display: none; }
   .open-menu { display: grid; place-items: center; width: 44px; height: 44px; }
   .open-menu span {
