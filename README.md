@@ -63,6 +63,8 @@ Pour la recette navigateur, approuver ce certificat dans un profil de démonstra
 
 Pour arrêter la pile, exécuter `docker compose -f docker/compose.yaml stop`. Relancer la commande `up` ci-dessus pour retrouver les comptes dans `mdd_mysql-data` et la même autorité HTTPS dans `mdd_web-data`. Pour diagnostiquer un service, consulter par exemple `docker compose -f docker/compose.yaml logs --tail=60 api`. Le changement des mots de passe d’une base déjà initialisée requiert une rotation dans MySQL.
 
+Avant une mise à jour, sauvegarder MySQL avec la révision déployée. La procédure de retour arrière restaure cette sauvegarde sur une pile isolée et vérifie la reconnexion d’un membre. [Sauvegarde et restauration](docker/README.md)
+
 ### Vérifier la santé de la pile
 
 Depuis la racine, consulter les deux sondes internes avec les commandes suivantes. Une sonde répond avec le seul champ `status`.
