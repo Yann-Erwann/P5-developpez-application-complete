@@ -58,7 +58,7 @@ class FeedApiTests extends SessionHttpFixture {
     void rejectsInvalidPagingAndRequiresASession() throws Exception {
         assertProblem(call("GET", "/api/feed", null, null, null), 401);
         var a = authenticate(account());
-        for (String query : List.of("order=newest", "page=-1", "page=x", "size=0", "size=51", "size=x")) {
+        for (String query : List.of("order=newest", "page=-1", "page=x", "page=100", "page=2147483647", "size=0", "size=51", "size=x")) {
             assertProblem(call("GET", "/api/feed?" + query, a.cookie(), null, null), 400);
         }
     }

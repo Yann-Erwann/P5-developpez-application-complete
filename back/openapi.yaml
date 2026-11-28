@@ -441,7 +441,7 @@ paths:
           schema: { type: string, enum: [desc, asc], default: desc }
         - name: page
           in: query
-          schema: { type: integer, format: int32, minimum: 0, default: 0 }
+          schema: { type: integer, format: int32, minimum: 0, maximum: 99, default: 0 }
         - name: size
           in: query
           schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
@@ -461,7 +461,7 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/ArticleSummary'
-                  page: { type: integer, minimum: 0 }
+                  page: { type: integer, minimum: 0, maximum: 99 }
                   size: { type: integer, minimum: 1, maximum: 50 }
                   hasNext: { type: boolean }
         '400':

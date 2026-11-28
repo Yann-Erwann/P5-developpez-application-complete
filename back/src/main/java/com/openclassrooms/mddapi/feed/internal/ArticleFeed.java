@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class ArticleFeed {
+    static final int LAST_PAGE = 99;
+
     record Page(List<PublishedArticles.Summary> items, int page, int size, boolean hasNext) {}
 
     private final FollowedTopics subscriptions;
@@ -23,6 +25,6 @@ class ArticleFeed {
     public Page forAccount(long accountId, boolean oldestFirst, int page, int size) {
         var items = articles.forTopics(subscriptions.idsForAccount(accountId), oldestFirst, (long) page * size, size + 1);
         boolean hasNext = items.size() > size;
-        return new Page(hasNext ? items.subList(0, size) : items, page, size, hasNext);
+        return new Page(hasNext ? items.subList(0, size) : items, page, size, hasNext && page < LAST_PAGE);
     }
 }

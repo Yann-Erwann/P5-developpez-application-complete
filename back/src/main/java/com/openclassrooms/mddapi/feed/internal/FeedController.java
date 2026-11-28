@@ -26,7 +26,7 @@ class FeedController {
     ResponseEntity<?> list(@AuthenticationPrincipal AccountPrincipal account,
             @RequestParam(defaultValue = "desc") String order,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        if ((!order.equals("asc") && !order.equals("desc")) || page < 0 || size < 1 || size > 50) {
+        if ((!order.equals("asc") && !order.equals("desc")) || page < 0 || page > ArticleFeed.LAST_PAGE || size < 1 || size > 50) {
             return invalidPage();
         }
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
@@ -38,6 +38,6 @@ class FeedController {
         return ResponseEntity.badRequest().cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_PROBLEM_JSON_VALUE)
                 .body(ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
-                        "Utilisez order=asc ou desc, une page positive ou nulle et une taille de 1 à 50."));
+                        "Utilisez order=asc ou desc, une page de 0 à 99 et une taille de 1 à 50."));
     }
 }
