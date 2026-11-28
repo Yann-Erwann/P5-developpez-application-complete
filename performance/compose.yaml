@@ -1,0 +1,20 @@
+services:
+  mysql:
+    environment:
+      MYSQL_DATABASE: mdd_feed_test
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$$(cat /run/secrets/mysql_app_password)"
+          mysql --protocol=TCP -h127.0.0.1 --ssl-mode=REQUIRED
+          -umdd mdd_feed_test -e "SELECT 1"
+  api:
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/mdd_feed_test?sslMode=REQUIRED"
+
+volumes:
+  mysql-data:
+    name: ${MDD_BENCH_PROJECT:?}-mysql
+  web-data:
+    name: ${MDD_BENCH_PROJECT:?}-web
