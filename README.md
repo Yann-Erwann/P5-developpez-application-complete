@@ -167,6 +167,13 @@ mise exec -- npm run build
 mise exec -- npm test -- --watch=false --browsers=ChromeHeadless --code-coverage
 ```
 
+**Validation OpenAPI.** Le job obligatoire `Backend verification` valide le document, ses références et ses exemples. Sur chaque PR, il compare aussi le contrat fusionnable à la révision exacte de la branche cible. Un changement incompatible signalé au niveau avertissement ou erreur bloque la fusion. Pour reproduire les vérifications depuis la racine avec oasdiff 1.41.0 et une référence `origin/main` à jour, lancer les commandes suivantes.
+
+```bash
+oasdiff validate --allow-external-refs=false --fail-on INFO back/openapi.yaml
+oasdiff breaking --allow-external-refs=false --fail-on WARN origin/main:back/openapi.yaml back/openapi.yaml
+```
+
 **Contrat du client Angular.** Le contrôle TypeScript compare les corps JSON envoyés par le client et les types de réponse qu’il consomme aux déclarations générées depuis OpenAPI. Les assertions et les dépendances de test se trouvent dans `contract-tests/`. Depuis `front/`, avec les dépendances Angular installées, exécuter les trois commandes suivantes.
 
 ```bash
