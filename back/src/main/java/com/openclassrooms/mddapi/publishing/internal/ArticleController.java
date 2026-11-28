@@ -17,11 +17,13 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
+@RequestMapping("/api/articles")
 class ArticleController {
     record Created(long id) {}
 
@@ -33,7 +35,7 @@ class ArticleController {
         this.reader = new JsonRequestBody(json, 128 * 1024);
     }
 
-    @PostMapping("/api/articles")
+    @PostMapping
     ResponseEntity<Created> publish(@AuthenticationPrincipal AccountPrincipal account, HttpServletRequest request)
             throws IOException {
         var draft = ArticleDraft.from(reader.readObject(request))
@@ -45,7 +47,7 @@ class ArticleController {
                 .body(new Created(id));
     }
 
-    @PostMapping("/api/articles/{id}/comments")
+    @PostMapping("/{id}/comments")
     ResponseEntity<ArticleDetail.Comment> comment(@AuthenticationPrincipal AccountPrincipal account,
             @PathVariable long id, HttpServletRequest request) throws IOException {
         var object = reader.readObject(request);
@@ -58,7 +60,7 @@ class ArticleController {
         return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(comment);
     }
 
-    @GetMapping("/api/articles/{id}")
+    @GetMapping("/{id}")
     ResponseEntity<ArticleDetail> detail(@PathVariable long id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(articles.find(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));

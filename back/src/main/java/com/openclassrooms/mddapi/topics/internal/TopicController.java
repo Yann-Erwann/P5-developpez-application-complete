@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestController
+@RequestMapping("/api")
 class TopicController {
 
     private final TopicCatalog catalog;
@@ -29,7 +30,7 @@ class TopicController {
         this.catalog = catalog;
     }
 
-    @GetMapping(path = "/api/topics", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(path = "/topics", produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<List<TopicSummary>> list(@AuthenticationPrincipal AccountPrincipal account,
             @RequestParam(required = false) Boolean subscribed) {
         return ResponseEntity.ok()
@@ -37,7 +38,7 @@ class TopicController {
                 .body(catalog.listForAccount(account.accountId(), subscribed));
     }
 
-    @RequestMapping(path = "/api/me/subscriptions/{topicId}", method = {RequestMethod.PUT, RequestMethod.DELETE})
+    @RequestMapping(path = "/me/subscriptions/{topicId}", method = {RequestMethod.PUT, RequestMethod.DELETE})
     ResponseEntity<?> changeSubscription(@AuthenticationPrincipal AccountPrincipal account, @PathVariable long topicId,
             HttpServletRequest request) throws IOException {
         if (request.getInputStream().read() != -1) {

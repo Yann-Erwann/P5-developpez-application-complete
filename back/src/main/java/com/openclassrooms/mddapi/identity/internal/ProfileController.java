@@ -17,10 +17,12 @@ import org.springframework.security.web.authentication.logout.SecurityContextLog
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
+@RequestMapping("/api/me")
 class ProfileController {
     private final ProfileService profiles;
 
@@ -33,7 +35,7 @@ class ProfileController {
         this.profiles = profiles;
     }
 
-    @GetMapping("/api/me")
+    @GetMapping
     ResponseEntity<?> current(@AuthenticationPrincipal AccountPrincipal principal) {
         var profile = profiles.find(principal.accountId());
         if (profile.isEmpty()) {
@@ -43,7 +45,7 @@ class ProfileController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(profile.get());
     }
 
-    @PatchMapping("/api/me")
+    @PatchMapping
     ResponseEntity<AccountProfile> update(@AuthenticationPrincipal AccountPrincipal principal, Authentication authentication,
             HttpServletRequest request, HttpServletResponse response) throws IOException {
         var body = reader.readFields(request, Set.of("username", "email", "newPassword", "currentPassword"), 1);
