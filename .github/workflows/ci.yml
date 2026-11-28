@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend verification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      DEBUG: 'false'
+      TRACE: 'false'
+    defaults:
+      run:
+        working-directory: back
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install mise
+        uses: jdx/mise-action@v5
+        with:
+          version: 2026.10.8
+          install: false
+      - name: Install Java from back/mise.toml
+        run: |
+          mise trust mise.toml
+          mise install
+      - name: Run backend tests and coverage
+        run: mise exec -- sh mvnw -B clean verify
+      - name: Upload backend reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-reports
+          path: |
+            back/target/surefire-reports/
+            back/target/site/jacoco/
+          if-no-files-found: warn
+          retention-days: 14
+
+  frontend:
+    name: Frontend verification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: front
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install mise
+        uses: jdx/mise-action@v5
+        with:
+          version: 2026.10.8
+          install: false
+      - name: Install Node from front/mise.toml
+        run: |
+          mise trust mise.toml
+          mise install
+      - name: Install frontend dependencies
+        run: mise exec -- npm ci
+      - name: Build frontend
+        run: mise exec -- npm run build
+      - name: Run frontend tests and coverage
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: mise exec -- npm test -- --watch=false --browsers=ChromeHeadless --code-coverage
+      - name: Upload frontend coverage
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: front/coverage/front/
+          if-no-files-found: warn
+          retention-days: 14
