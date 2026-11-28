@@ -8,7 +8,7 @@ Le registre des décisions d’architecture explique les choix du MVP, les optio
 
 ## Démarrer le parcours
 
-Le projet cible une démonstration pédagogique isolée. Le frontend utilise Angular 19 et NgRx Signals avec Node 22. Le backend utilise Java 21, Spring Boot 3.5 et MySQL 8.4. Angular 19 et Spring Boot 3.5 ont atteint la fin du support communautaire. [Support Angular](https://angular.dev/reference/versions) · [Annonce Spring](https://spring.io/blog/2026/06/25/spring-boot-3-5-16-available-now/)
+Le projet cible une démonstration pédagogique isolée. Le frontend utilise Angular 21 LTS et NgRx Signals 21 avec Node 22. Le backend utilise Java 21, Spring Boot 3.5 et MySQL 8.4. Spring Boot 3.5 a atteint la fin du support communautaire. Deux avis Spring MVC restent ouverts sur cette branche. [Choix de maintenance et vérifications](adr/0007-maintenance-dependances.md)
 
 ### Préparer les secrets
 
@@ -79,7 +79,7 @@ Pour arrêter la pile, exécuter `docker compose -f docker/compose.yaml stop`. R
    DEBUG=false TRACE=false SERVER_ADDRESS=127.0.0.1 mise exec -- sh mvnw spring-boot:run
    ```
 
-   Ces deux réglages désactivent le débogage et les traces pour ce lancement. Avec le débogage activé dans le terminal, Spring peut écrire le contenu de réponses de profil, dont l’e-mail, dans les journaux.
+   Ces deux réglages désactivent le débogage et les traces pour ce lancement. L’API fixe également les journaux Spring Web et JDBC Core au niveau INFO. Un test de connexion et de lecture du profil contrôle que l’e-mail, le mot de passe, le cookie et le jeton CSRF témoins restent absents des journaux, même avec le débogage général de Spring Boot activé. [Test de confidentialité](back/src/test/java/com/openclassrooms/mddapi/ProfileLoggingTests.java)
 
 3. Dans un second terminal, démarrer le client depuis la racine. Ouvrir `https://localhost:4200` et accepter le certificat local du serveur de développement. Le proxy transmet `/api` à l’API sur `127.0.0.1:8080`. HTTPS permet au navigateur d’envoyer le cookie de session `Secure`.
 
@@ -93,7 +93,7 @@ Pour arrêter la pile, exécuter `docker compose -f docker/compose.yaml stop`. R
 
 Pour arrêter MySQL en conservant le volume, exécuter `docker compose -f docker/compose.yaml stop mysql` depuis la racine. La commande `up` ci-dessus réutilise le volume et les comptes.
 
-**TypeScript dans VS Code.** Ouvrir la racine du dépôt puis, après `npm ci` dans `front/`, ouvrir un fichier `.ts`. Accepter la proposition d’utiliser la version TypeScript de l’espace de travail (5.8.3). Pour la sélectionner manuellement, lancer `TypeScript: Select TypeScript Version` dans la palette de commandes et choisir `Use Workspace Version`. VS Code mémorise ce choix pour cet espace de travail.
+**TypeScript dans VS Code.** Ouvrir la racine du dépôt puis, après `npm ci` dans `front/`, ouvrir un fichier `.ts`. Dans la palette, lancer `TypeScript: Select TypeScript Version` et choisir `Use Workspace Version`. La version attendue est celle du [manifeste Angular](front/package.json), soit 5.9.3 pour cette remise.
 
 ## FAQ utilisateur
 
@@ -128,6 +128,12 @@ Sous **Commentaires**, saisir le texte puis choisir **Envoyer le commentaire** (
 ### Qui voit mon e-mail et comment me déconnecter ?
 
 Les autres membres voient votre nom sur vos articles et commentaires. Votre e-mail se consulte dans votre profil. Sur un poste partagé, choisissez **Se déconnecter** dans la navigation, accessible depuis le menu sur mobile. Fermer la fenêtre conserve la session.
+
+### Où sont conservées mes données de démonstration ?
+
+Utilisez un pseudo, un e-mail et des contenus fictifs. Le serveur enregistre le profil, les abonnements, les articles et les commentaires dans MySQL pour afficher votre fil et les discussions. La base conserve une empreinte de votre mot de passe. Le navigateur reçoit un cookie de session. En recette, la session expire après 24 h d’inactivité ou sept jours après la connexion, à la première échéance atteinte.
+
+Les comptes et contenus persistent dans le volume de démonstration après son arrêt. Vous pouvez modifier votre pseudo et votre e-mail dans **Profil**. Pour faire retirer un compte ou un contenu de démonstration, signalez-le à la personne qui organise la séance en indiquant le pseudo ou l’article concerné. Gardez votre mot de passe et votre cookie privés. Pour l’ouverture à de vrais utilisateurs, ORION doit désigner le contact chargé des demandes et fixer les durées de conservation et de purge des comptes, contenus et journaux.
 
 ## Routes de l’API
 
