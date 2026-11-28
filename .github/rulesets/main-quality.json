@@ -1,0 +1,23 @@
+{
+  "name": "MDD quality checks",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "include": ["refs/heads/main"],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": true,
+        "required_status_checks": [
+          { "context": "Backend verification", "integration_id": 15368 },
+          { "context": "Frontend verification", "integration_id": 15368 }
+        ]
+      }
+    }
+  ]
+}

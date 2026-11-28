@@ -27,6 +27,9 @@ module.exports = function (config) {
     coverageReporter: {
       dir: require('path').join(__dirname, './coverage/front'),
       subdir: '.',
+      check: {
+        global: { lines: 70 }
+      },
       reporters: [
         { type: 'html' },
         { type: 'text-summary' }

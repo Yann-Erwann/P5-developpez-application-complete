@@ -36,7 +36,9 @@ jobs:
           mise trust mise.toml
           mise install
       - name: Run backend tests and coverage
-        run: mise exec -- sh mvnw -B clean verify
+        run: |
+          mise exec -- sh mvnw -B clean verify
+          test -s target/site/jacoco/jacoco.xml
       - name: Upload backend reports
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
@@ -76,7 +78,9 @@ jobs:
       - name: Run frontend tests and coverage
         env:
           CHROME_BIN: /usr/bin/google-chrome
-        run: mise exec -- npm test -- --watch=false --browsers=ChromeHeadless --code-coverage
+        run: |
+          mise exec -- npm test -- --watch=false --browsers=ChromeHeadless --code-coverage
+          test -s coverage/front/index.html
       - name: Upload frontend coverage
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
