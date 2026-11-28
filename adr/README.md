@@ -1,0 +1,14 @@
+# Décisions d’architecture de MDD
+
+Ces fiches expliquent les choix qui engagent plusieurs parties de l’application. Chaque fiche relie un besoin du MVP à une décision, à ses conséquences et à un moyen de vérifier qu’elle est toujours respectée.
+
+| ADR | Décision | Statut |
+| --- | --- | --- |
+| [0001](0001-monolithe-modulaire.md) | Organiser l’API Spring par métier dans un monolithe | Appliquée au MVP |
+| [0002](0002-etat-angular.md) | Partager l’état de session et garder le tri et la pagination dans le fil | Appliquée au MVP |
+
+## Faire évoluer le registre
+
+Pour un nouveau choix structurant, copier le [modèle](modele.md) sous le prochain numéro libre, lui donner un titre qui énonce le choix et ajouter une ligne au tableau. Une fiche peut être *Proposée* pendant la discussion. Le statut *Appliquée au MVP* indique que le dépôt permet de vérifier le choix. Les validations produit encore attendues figurent dans la fiche concernée.
+
+Lorsqu’une décision change, créer la fiche qui explique le nouvel arbitrage. Passer l’ancienne au statut *Remplacée*, relier les deux fiches et actualiser le tableau. Une précision ou un lien de preuve peut être corrigé dans la fiche existante.

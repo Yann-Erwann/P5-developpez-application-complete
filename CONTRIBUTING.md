@@ -27,6 +27,9 @@ automatiques et les vérifications humaines aux exigences de la contribution.
 Une CI vérifie ses seuls contrôles programmés, pas toutes les instructions en
 langage naturel.
 
+Lorsqu’une PR introduit ou remplace un choix d’architecture, relier la décision
+à son exigence et à sa preuve dans le [registre des ADR](adr/README.md).
+
 ## Commits
 
 Utiliser uniquement un titre en anglais, sans corps, sous la forme :

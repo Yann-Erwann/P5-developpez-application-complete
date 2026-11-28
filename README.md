@@ -4,6 +4,8 @@ MDD est le réseau social de développeurs d’ORION. Après connexion, le fil *
 
 Les valeurs et styles partagés par l'interface sont décrits dans les [fondations visuelles](front/src/styles/README.md).
 
+Le registre des décisions d’architecture explique les choix du MVP, les options examinées et les tests qui permettent de les vérifier. [Consulter les ADR](adr/README.md)
+
 ## Démarrer le parcours
 
 Le projet cible une démonstration pédagogique isolée. Le frontend utilise Angular 19 et NgRx Signals avec Node 22. Le backend utilise Java 21, Spring Boot 3.5 et MySQL 8.4. Angular 19 et Spring Boot 3.5 ont atteint la fin du support communautaire. [Support Angular](https://angular.dev/reference/versions) · [Annonce Spring](https://spring.io/blog/2026/06/25/spring-boot-3-5-16-available-now/)
