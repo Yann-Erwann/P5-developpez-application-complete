@@ -44,8 +44,10 @@ Le projet cible une démonstration pédagogique isolée. Le frontend utilise Ang
    export SPRING_DATASOURCE_URL="jdbc:mysql://127.0.0.1:${MDD_MYSQL_PORT:-3307}/mdd?sslMode=REQUIRED"
    export SPRING_DATASOURCE_USERNAME=mdd
    export SPRING_DATASOURCE_PASSWORD="$(cat "$MDD_MYSQL_SECRETS_DIR/app-password")"
-   SERVER_ADDRESS=127.0.0.1 mise exec -- sh mvnw spring-boot:run
+   DEBUG=false TRACE=false SERVER_ADDRESS=127.0.0.1 mise exec -- sh mvnw spring-boot:run
    ```
+
+   Ces deux réglages désactivent le débogage et les traces pour ce lancement. Avec le débogage activé dans le terminal, Spring peut écrire le contenu de réponses de profil, dont l’e-mail, dans les journaux.
 
 3. Dans un second terminal, démarrer le client depuis la racine. Ouvrir `https://localhost:4200` et accepter le certificat local du serveur de développement. Le proxy transmet `/api` à l’API sur `127.0.0.1:8080`. HTTPS permet au navigateur d’envoyer le cookie de session `Secure`.
 
