@@ -44,9 +44,11 @@ describe('RegisterComponent', () => {
 
   it('accepts Unicode usernames up to 64 code points', () => {
     const username = fixture.componentInstance.form.controls.username;
+    username.setValue('ليلى');
+    expect(username.valid).toBeTrue();
     username.setValue('🦊'.repeat(64));
     expect(username.valid).toBeTrue();
-    for (const invalid of ['🦊'.repeat(65), 'nom\u0000invalide']) {
+    for (const invalid of ['🦊'.repeat(65), 'nom\u0000invalide', 'pseudo\u202e', 'pseudo\u2066']) {
       username.setValue(invalid);
       expect(username.invalid).toBeTrue();
     }

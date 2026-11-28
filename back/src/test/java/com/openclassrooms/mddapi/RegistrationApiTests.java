@@ -56,6 +56,7 @@ class RegistrationApiTests extends SessionHttpFixture {
         var session = csrf(null);
         for (var body : List.of(
                 form(" ", "user@example.test", PASSWORD), form("a".repeat(65), "user@example.test", PASSWORD),
+                form("alice" + Character.toString(0x202E), "user@example.test", PASSWORD),
                 form("ad\nmin", "user@example.test", PASSWORD), form("user", "user@-host", PASSWORD),
                 form("user", "a..b@example.test", PASSWORD), form("user", "x".repeat(65) + "@host", PASSWORD),
                 form("user", "user@example.test", PASSWORD + "1".repeat(1024)),

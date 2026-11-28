@@ -4,7 +4,7 @@
   @else {
     <ol>
       @for (comment of comments(); track comment.id) {
-        <li><div class="author">{{ comment.author.username }}<br><time [attr.datetime]="comment.createdAt">{{ displayDate(comment.createdAt) }}</time></div>
+        <li><div class="author"><bdi>{{ comment.author.username }}</bdi><br><time [attr.datetime]="comment.createdAt">{{ displayDate(comment.createdAt) }}</time></div>
           <p>{{ comment.body }}</p></li>
       }
     </ol>

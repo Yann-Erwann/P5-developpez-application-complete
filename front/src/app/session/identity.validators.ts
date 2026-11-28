@@ -7,7 +7,7 @@ export function trimIdentifier(value: string): string {
 
 export function usernameValidator(control: AbstractControl<string>): ValidationErrors | null {
   const username = trimIdentifier(control.value);
-  return username && [...username].length <= 64 && !/[\p{Cc}\p{Cs}]/u.test(username)
+  return username && [...username].length <= 64 && !/[\p{Cc}\p{Cs}\p{Bidi_Control}\u206a-\u206f]/u.test(username)
     ? null : { username: true };
 }
 

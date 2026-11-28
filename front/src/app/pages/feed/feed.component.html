@@ -23,7 +23,7 @@
               <li><article>
                 <h2><a [routerLink]="['/articles', article.id]">{{ article.title }}</a></h2>
                 <div class="metadata"><time [attr.datetime]="article.createdAt">{{ displayDate(article.createdAt) }}</time>
-                  <span>{{ article.author.username }}</span></div>
+                  <span><bdi>{{ article.author.username }}</bdi></span></div>
                 <p>{{ article.excerpt }}</p>
               </article></li>
             }

@@ -44,9 +44,10 @@ class ArticleApiTests extends SessionHttpFixture {
             jdbc.update("INSERT INTO mdd_comment(article_id, author_id, body, created_at) VALUES (?, ?, ?, '2026-11-01 12:00:00')",
                     text.equals("Autre discussion") ? otherArticle : id, reader.id(), text);
         }
+        jdbc.update("UPDATE mdd_account SET username = ? WHERE id = ?", "alice" + Character.toString(0x202E), reader.id());
         var comments = json.readTree(call("GET", location, a.cookie(), null, null).body()).required("comments");
         assertThat(comments.findValuesAsText("body")).containsExactly("Premier", "Suivant");
-        assertThat(comments.get(0).at("/author/username").asText()).isEqualTo(reader.username());
+        assertThat(comments.get(0).at("/author/username").asText()).isEqualTo("alice�");
         assertThat(comments.get(0).required("createdAt").asText()).isEqualTo("2026-11-01T12:00:00Z");
         assertProblem(call("GET", location, null, null, null), 401);
     }

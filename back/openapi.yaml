@@ -58,7 +58,7 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 64
-                  description: Nom public. Le caractère @ est autorisé.
+                  description: Nom public. @ est autorisé. Les commandes Unicode de direction du texte sont refusées.
                 password:
                   type: string
                   format: password
@@ -252,6 +252,7 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 64
+                  description: Les règles de pseudo de l’inscription s’appliquent.
                 email:
                   type: string
                   format: email

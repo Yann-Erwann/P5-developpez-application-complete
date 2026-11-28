@@ -3,6 +3,8 @@ package com.openclassrooms.mddapi.identity.internal;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
+import com.openclassrooms.mddapi.identity.PublicUsername;
+
 record Registration(String username, String email, String password) {
     // Same e-mail syntax as Angular's Validators.email, including the 64-character local part.
     private static final Pattern EMAIL = Pattern.compile(
@@ -40,7 +42,7 @@ record Registration(String username, String email, String password) {
 
     static boolean validUsername(String username) {
         return !username.isEmpty() && username.codePointCount(0, username.length()) <= 64
-                && !INVALID_USERNAME.matcher(username).find();
+                && !INVALID_USERNAME.matcher(username).find() && !PublicUsername.hasDirectionControls(username);
     }
 
     static boolean validEmail(String email) {

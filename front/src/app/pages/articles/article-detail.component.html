@@ -12,7 +12,7 @@
         <h1>{{ article.title }}</h1>
         <div class="metadata">
           <time [attr.datetime]="article.createdAt">{{ displayDate(article.createdAt) }}</time>
-          <span>{{ article.author.username }}</span><span>{{ article.topic.name }}</span>
+          <span><bdi>{{ article.author.username }}</bdi></span><span>{{ article.topic.name }}</span>
         </div>
         <p class="body">{{ article.body }}</p>
       </article>

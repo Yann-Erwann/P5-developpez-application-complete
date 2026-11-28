@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 
+import com.openclassrooms.mddapi.identity.PublicUsername;
+
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -12,7 +14,11 @@ import org.springframework.stereotype.Repository;
 public class PublishedArticles {
 
     public record Topic(long id, String name) {}
-    public record Author(long id, String username) {}
+    public record Author(long id, String username) {
+        public Author {
+            username = PublicUsername.forDisplay(username);
+        }
+    }
     public record Summary(long id, String title, String excerpt, Topic topic, Author author, Instant createdAt) {}
 
     private final JdbcClient jdbc;
