@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
-  title: MDD — Identité, profil, thèmes et fil d’actualité
-  version: 0.6.0
+  title: MDD — Identité, profil, thèmes et articles
+  version: 0.7.0
 paths:
   /api/csrf:
     get:
@@ -301,6 +301,90 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/articles:
+    post:
+      operationId: publishArticle
+      summary: Publier dans un thème existant
+      description: L’auteur provient de la session et MySQL attribue la date UTC. Tout thème du catalogue est autorisé.
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [topicId, title, body]
+              properties:
+                topicId: { type: integer, format: int64, minimum: 1 }
+                title: { type: string, minLength: 1, maxLength: 255 }
+                body: { type: string, minLength: 1, maxLength: 10000 }
+              description: Le serveur retire les espaces extérieurs avant de vérifier les longueurs.
+      responses:
+        '201':
+          description: Article enregistré.
+          headers:
+            Location:
+              required: true
+              schema: { type: string, example: /api/articles/82 }
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: { type: integer, format: int64 }
+        '400':
+          $ref: '#/components/responses/InvalidArticleRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/TopicNotFound'
+        '413':
+          description: Corps supérieur à 128 Kio.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '415':
+          $ref: '#/components/responses/JsonRequired'
+  /api/articles/{id}:
+    get:
+      operationId: getArticle
+      summary: Lire un article et ses commentaires avec une session valide
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: Article complet et commentaires triés par date puis identifiant croissants.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArticleDetail'
+        '400':
+          $ref: '#/components/responses/InvalidArticleRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Article introuvable.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/feed:
     get:
       operationId: getFeed
@@ -460,6 +544,12 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    InvalidArticleRequest:
+      description: Identifiant, JSON ou champs de publication invalides.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     TopicNotFound:
       description: Aucun thème ne correspond à cet identifiant.
       content:
@@ -500,17 +590,44 @@ components:
         excerpt: { type: string, maxLength: 240 }
         createdAt: { type: string, format: date-time }
         author:
-          type: object
-          required: [id, username]
-          properties:
-            id: { type: integer, format: int64 }
-            username: { type: string }
+          $ref: '#/components/schemas/PublicAuthor'
         topic:
-          type: object
-          required: [id, name]
-          properties:
-            id: { type: integer, format: int64 }
-            name: { type: string }
+          $ref: '#/components/schemas/ArticleTopic'
+    PublicAuthor:
+      type: object
+      required: [id, username]
+      properties:
+        id: { type: integer, format: int64 }
+        username: { type: string }
+    ArticleTopic:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+    ArticleDetail:
+      type: object
+      required: [id, topic, author, title, body, createdAt, comments]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        body: { type: string }
+        createdAt: { type: string, format: date-time }
+        topic:
+          $ref: '#/components/schemas/ArticleTopic'
+        author:
+          $ref: '#/components/schemas/PublicAuthor'
+        comments:
+          type: array
+          items:
+            type: object
+            required: [id, body, author, createdAt]
+            properties:
+              id: { type: integer, format: int64 }
+              body: { type: string }
+              createdAt: { type: string, format: date-time }
+              author:
+                $ref: '#/components/schemas/PublicAuthor'
     Profile:
       type: object
       additionalProperties: false

@@ -1,0 +1,66 @@
+package com.openclassrooms.mddapi.publishing.internal;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalLong;
+
+import com.openclassrooms.mddapi.publishing.PublishedArticles.Author;
+import com.openclassrooms.mddapi.publishing.PublishedArticles.Topic;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class ArticleRepository {
+    private final JdbcClient jdbc;
+
+    ArticleRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    OptionalLong publish(long authorId, ArticleDraft draft) {
+        var key = new GeneratedKeyHolder();
+        int inserted = jdbc.sql("""
+                INSERT INTO mdd_article (topic_id, author_id, title, body)
+                SELECT id, :author, :title, :body FROM mdd_topic WHERE id = :topic
+                """).param("author", authorId).param("topic", draft.topicId())
+                .param("title", draft.title()).param("body", draft.body()).update(key, "id");
+        return inserted == 0 ? OptionalLong.empty() : OptionalLong.of(key.getKey().longValue());
+    }
+
+    Optional<ArticleDetail> find(long id) {
+        var article = jdbc.sql("""
+                SELECT a.id, a.title, a.body, a.created_at, a.author_id, u.username, a.topic_id, t.name
+                FROM mdd_article a JOIN mdd_account u ON u.id = a.author_id
+                JOIN mdd_topic t ON t.id = a.topic_id WHERE a.id = ?
+                """).param(id).query((row, index) -> new Header(row.getLong("id"),
+                        new Topic(row.getLong("topic_id"), row.getString("name")), row.getString("title"),
+                        row.getString("body"), author(row), date(row))).optional();
+        return article.map(a -> new ArticleDetail(a.id(), a.topic(), a.title(), a.body(), a.author(), a.createdAt(),
+                comments(a.id())));
+    }
+
+    private List<ArticleDetail.Comment> comments(long articleId) {
+        return jdbc.sql("""
+                SELECT c.id, c.body, c.created_at, c.author_id, u.username
+                FROM mdd_comment c JOIN mdd_account u ON u.id = c.author_id
+                WHERE c.article_id = ? ORDER BY c.created_at, c.id
+                """).param(articleId).query((row, index) -> new ArticleDetail.Comment(row.getLong("id"),
+                        row.getString("body"), author(row), date(row))).list();
+    }
+
+    private static Author author(ResultSet row) throws SQLException {
+        return new Author(row.getLong("author_id"), row.getString("username"));
+    }
+
+    private static Instant date(ResultSet row) throws SQLException {
+        return row.getObject("created_at", LocalDateTime.class).toInstant(ZoneOffset.UTC);
+    }
+
+    private record Header(long id, Topic topic, String title, String body, Author author, Instant createdAt) {}
+}
