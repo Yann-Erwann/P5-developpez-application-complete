@@ -15,7 +15,8 @@ reste autorisée, ne pas changer son comportement par un contournement.
 
 Conserver les données, volumes et fichiers d’environnement existants. Ne pas
 ajouter de scripts au dépôt ni recréer de dossier `scripts/` : documenter les
-commandes dans les README concernés. Ne pas suivre les secrets ou les artefacts
+commandes dans les README concernés. Le scénario k6 du fil est une exception limitée à
+`back/src/test/k6/feed.js`. Ne pas suivre les secrets ou les artefacts
 générés, tels que les répertoires de compilation, couverture ou dépendances.
 
 Pour une exigence durable nouvelle ou modifiée, demander le registre local au

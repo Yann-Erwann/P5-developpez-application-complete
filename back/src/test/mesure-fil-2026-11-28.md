@@ -11,6 +11,17 @@ La référence `a19666b` précède les sondes applicatives. La révision `6607f8
 
 Le p95 augmente de 0,9 ms sur cette paire. Il faut plusieurs passages dans les deux ordres pour distinguer cet écart de la variabilité du poste. Aucun seuil de latence n’a été retenu pour la CI.
 
+## Passage de JUnit à k6
+
+Sur la même révision applicative `8f5bf9c`, chaque générateur a lu la première page en HTTP/1.1 sur sa propre pile neuve. Chaque essai utilise 20 comptes, 10 000 articles, les deux tris et une fenêtre de 60 secondes après échauffement. Chaque réponse comptabilisée contient les 20 identifiants attendus. [Scénario k6](k6/feed.js)
+
+| Générateur | Lectures réussies | Erreurs | Lectures/s | Médiane | p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| JUnit | 15 458 | 0 | 257,4 | 75,7 ms | 108,7 ms |
+| k6 2.4.0 | 15 396 | 0 | 256,4 | 75 ms | 110 ms |
+
+Cette paire valide la reprise du parcours par k6. Les mesures de durée de k6 sont arrondies à la milliseconde par le scénario. Un essai indépendant avec des réponses synthétiques a compté une page valide, une erreur HTTP, une erreur de transport et une page invalide. k6 a produit le rapport et renvoyé le code 99.
+
 ## Plans MySQL
 
 Pour chacun des deux tris, MySQL parcourt les 10 000 lignes de `mdd_article`. Le filtre en retient 6 667 pour les thèmes suivis. Le tri fournit les 21 lignes demandées, puis les jointures retrouvent le thème et l’auteur par clé primaire. L’API livre les 20 premiers articles et utilise le vingt-et-unième pour renseigner `hasNext`. Sur ces données, l’optimiseur choisit un parcours complet malgré la présence de l’index `ix_article_topic_date`.
