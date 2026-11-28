@@ -6,9 +6,18 @@
 https://localhost {
 	tls internal
 
+	@management path /actuator /actuator/*
+	handle @management {
+		respond 404
+	}
+
 	@api path /api /api/*
 	handle @api {
-		reverse_proxy api:8080
+		reverse_proxy api:8080 {
+			health_uri /actuator/health/readiness
+			health_interval 5s
+			health_timeout 4s
+		}
 	}
 
 	handle {

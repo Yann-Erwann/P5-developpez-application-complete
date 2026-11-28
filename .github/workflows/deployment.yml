@@ -42,6 +42,58 @@ jobs:
         run: |
           docker compose -f docker/compose.yaml exec -T web cat /data/caddy/pki/authorities/local/root.crt > "$RUNNER_TEMP/mdd-ca.crt"
           curl --cacert "$RUNNER_TEMP/mdd-ca.crt" --fail --silent --show-error -H 'Accept: text/html' "$MDD_E2E_BASE_URL/register" | grep -F '<app-root>'
+      - name: Verify API withdrawal and recovery during a database outage
+        shell: bash
+        run: |
+          set -eu -o pipefail
+          umask 077
+          compose() { docker compose -f docker/compose.yaml "$@"; }
+          api_process() { docker inspect --format '{{.Id}} {{.State.StartedAt}} {{.RestartCount}}' "$(compose ps -q api)"; }
+          check_probe() {
+            local code
+            code=$(compose exec -T api curl -sS --max-time 6 -o /dev/null -w '%{http_code}' "http://127.0.0.1:8080/actuator/health/$1")
+            echo "$1 returned HTTP $code (expected $2)"
+            [[ "$code" == "$2" ]]
+          }
+          https() { curl --cacert "$RUNNER_TEMP/mdd-ca.crt" --max-time 6 -sS "$@"; }
+          status() { https -o /dev/null -w '%{http_code}' "$MDD_E2E_BASE_URL$1"; }
+          wait_for_api() {
+            for attempt in {1..30}; do
+              if [[ "$(status /api/me)" == "$1" ]]; then
+                echo "The frontend returned HTTP $1 on /api/me"
+                return 0
+              fi
+              sleep 1
+            done
+            echo "Timed out waiting for /api/me to return $1" >&2
+            return 1
+          }
+
+          original_process=$(api_process)
+          check_probe liveness 200
+          check_probe readiness 200
+          [[ "$(status /actuator/health/readiness)" == 404 ]]
+          wait_for_api 401
+          https --fail --cookie-jar "$RUNNER_TEMP/session.cookies" "$MDD_E2E_BASE_URL/api/csrf" |
+            python3 -c 'import json, sys; token = json.load(sys.stdin)["token"]; assert token; print(token)' > "$RUNNER_TEMP/session-markers"
+          awk '$6 == "SESSION" && length($7) {print $7; found=1} END {exit !found}' "$RUNNER_TEMP/session.cookies" >> "$RUNNER_TEMP/session-markers"
+
+          compose stop mysql
+          check_probe liveness 200
+          check_probe readiness 503
+          wait_for_api 503
+          [[ "$(status /)" == 200 ]]
+
+          compose up -d --no-deps --wait --wait-timeout 120 mysql
+          wait_for_api 401
+          check_probe readiness 200
+          check_probe liveness 200
+          [[ "$(api_process)" == "$original_process" ]]
+          compose logs --no-color api web > "$RUNNER_TEMP/probe-services.log"
+          if grep -Ff "$RUNNER_TEMP/session-markers" "$RUNNER_TEMP/probe-services.log" > /dev/null; then
+            echo "A session value appeared in the service logs" >&2
+            exit 1
+          fi
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5
         with:
           version: 2026.10.8

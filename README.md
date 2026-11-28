@@ -63,6 +63,18 @@ Pour la recette navigateur, approuver ce certificat dans un profil de démonstra
 
 Pour arrêter la pile, exécuter `docker compose -f docker/compose.yaml stop`. Relancer la commande `up` ci-dessus pour retrouver les comptes dans `mdd_mysql-data` et la même autorité HTTPS dans `mdd_web-data`. Pour diagnostiquer un service, consulter par exemple `docker compose -f docker/compose.yaml logs --tail=60 api`. Le changement des mots de passe d’une base déjà initialisée requiert une rotation dans MySQL.
 
+### Vérifier la santé de la pile
+
+Depuis la racine, consulter les deux sondes internes avec les commandes suivantes. Une sonde répond avec le seul champ `status`.
+
+```bash
+docker compose -f docker/compose.yaml ps
+docker compose -f docker/compose.yaml exec -T api curl -sS -w ' HTTP %{http_code}\n' http://127.0.0.1:8080/actuator/health/liveness
+docker compose -f docker/compose.yaml exec -T api curl -sS -w ' HTTP %{http_code}\n' http://127.0.0.1:8080/actuator/health/readiness
+```
+
+En fonctionnement normal, les deux sondes renvoient `UP` et HTTP 200. Si MySQL s’arrête pendant l’exécution, la vie reste à 200 et la disponibilité passe à `DOWN` et HTTP 503. Après détection, Caddy renvoie 503 sur les routes de l’API et continue de servir Angular. Il reprend le trafic au retour de MySQL. Un appel anonyme à `/api/me` reçoit alors de nouveau 401 et un membre peut se connecter. Le workflow de déploiement reproduit cet essai sur sa propre base. [Décision et délais de détection](adr/0009-sondes-de-sante.md)
+
 ### Démarrer Angular et Spring depuis les sources
 
 1. Démarrer uniquement MySQL 8.4.13.1 avec `docker compose -f docker/compose.yaml up -d --wait mysql`. Le serveur et le client SQL sont fournis par l’image du projet. Le port MySQL par défaut est `127.0.0.1:3307`.
