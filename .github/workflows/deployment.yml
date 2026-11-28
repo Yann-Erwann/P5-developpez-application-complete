@@ -2,11 +2,6 @@ name: Deployment
 
 on:
   pull_request:
-    paths:
-      - docker/**
-      - back/**
-      - front/**
-      - .github/workflows/deployment.yml
   push:
     branches: [main]
     paths:

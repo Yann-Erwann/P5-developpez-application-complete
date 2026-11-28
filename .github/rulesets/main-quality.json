@@ -15,7 +15,8 @@
         "strict_required_status_checks_policy": true,
         "required_status_checks": [
           { "context": "Backend verification", "integration_id": 15368 },
-          { "context": "Frontend verification", "integration_id": 15368 }
+          { "context": "Frontend verification", "integration_id": 15368 },
+          { "context": "Deployment verification", "integration_id": 15368 }
         ]
       }
     }
