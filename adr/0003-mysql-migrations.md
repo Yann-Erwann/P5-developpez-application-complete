@@ -10,7 +10,7 @@ Deux abonnements simultanés du même membre au même thème doivent laisser une
 
 ## Décision et conséquences
 
-Flyway applique les migrations SQL versionnées, y compris celles des sessions JDBC. Hibernate valide les tables qu’il connaît. Pour la démonstration, Compose conserve MySQL dans un volume nommé. Les tests d’intégration démarrent par défaut un MySQL éphémère avec Testcontainers. Ils peuvent ainsi tester une migration ou des écritures concurrentes sans toucher aux comptes de démonstration. La suite nécessite un moteur Docker et paie le temps de démarrage du serveur. [Migrations](../back/src/main/resources/db/migration) · [Configuration Spring](../back/src/main/resources/application.properties) · [Service MySQL](../compose.yaml) · [Profil de test](../back/src/test/resources/application-test.properties)
+Flyway applique les migrations SQL versionnées, y compris celles des sessions JDBC. Hibernate valide les tables qu’il connaît. Pour la démonstration, Compose conserve MySQL dans un volume nommé. Les tests d’intégration démarrent par défaut un MySQL éphémère avec Testcontainers. Ils peuvent ainsi tester une migration ou des écritures concurrentes sans toucher aux comptes de démonstration. La suite nécessite un moteur Docker et paie le temps de démarrage du serveur. [Migrations](../back/src/main/resources/db/migration) · [Configuration Spring](../back/src/main/resources/application.properties) · [Service MySQL](../docker/compose.yaml) · [Profil de test](../back/src/test/resources/application-test.properties)
 
 ## Vérification
 

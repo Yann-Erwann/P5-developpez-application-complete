@@ -1,0 +1,65 @@
+name: Deployment
+
+on:
+  pull_request:
+    paths:
+      - docker/**
+      - back/**
+      - front/**
+      - .github/workflows/deployment.yml
+  push:
+    branches: [main]
+    paths:
+      - docker/**
+      - back/**
+      - front/**
+      - .github/workflows/deployment.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deployment:
+    name: Deployment verification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      COMPOSE_PROJECT_NAME: mdd-acceptance
+      MDD_MYSQL_PORT: "0"
+      MDD_E2E_BASE_URL: https://localhost:8443
+      MDD_E2E_CHROMIUM: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare disposable database credentials
+        run: |
+          umask 077
+          mkdir "$RUNNER_TEMP/mdd-secrets"
+          openssl rand -hex 32 > "$RUNNER_TEMP/mdd-secrets/root-password"
+          openssl rand -hex 32 > "$RUNNER_TEMP/mdd-secrets/app-password"
+          echo "MDD_MYSQL_SECRETS_DIR=$RUNNER_TEMP/mdd-secrets" >> "$GITHUB_ENV"
+          echo "MDD_API_UID=$(id -u)" >> "$GITHUB_ENV"
+      - name: Build and start the complete application
+        run: docker compose -f docker/compose.yaml up -d --build --wait --wait-timeout 240
+      - name: Verify HTTPS and direct navigation
+        run: |
+          docker compose -f docker/compose.yaml exec -T web cat /data/caddy/pki/authorities/local/root.crt > "$RUNNER_TEMP/mdd-ca.crt"
+          curl --cacert "$RUNNER_TEMP/mdd-ca.crt" --fail --silent --show-error -H 'Accept: text/html' "$MDD_E2E_BASE_URL/register" | grep -F '<app-root>'
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5
+        with:
+          version: 2026.10.8
+          install: false
+      - name: Register and sign in from Angular on desktop and mobile
+        run: |
+          mkdir "$RUNNER_TEMP/mdd-browser"
+          cp -r front/e2e front/playwright.config.ts front/package.json front/package-lock.json front/mise.toml "$RUNNER_TEMP/mdd-browser/"
+          cd "$RUNNER_TEMP/mdd-browser"
+          mise trust mise.toml
+          mise install
+          mise exec -- npm ci --no-audit
+          mise exec -- npx --no-install playwright test e2e/registration.spec.ts
+      - name: Show service status after a failure
+        if: failure()
+        run: docker compose -f docker/compose.yaml ps --all

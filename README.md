@@ -10,34 +10,62 @@ Le registre des décisions d’architecture explique les choix du MVP, les optio
 
 Le projet cible une démonstration pédagogique isolée. Le frontend utilise Angular 19 et NgRx Signals avec Node 22. Le backend utilise Java 21, Spring Boot 3.5 et MySQL 8.4. Angular 19 et Spring Boot 3.5 ont atteint la fin du support communautaire. [Support Angular](https://angular.dev/reference/versions) · [Annonce Spring](https://spring.io/blog/2026/06/25/spring-boot-3-5-16-available-now/)
 
-1. Depuis la racine du dépôt, démarrer MySQL 8.4.13.1 dans Docker avec Compose. Le serveur et le client SQL sont fournis par l’image du projet. À la première utilisation, créer les deux mots de passe dans un dossier privé hors du dépôt. Si un volume MDD existe déjà, reprendre ses fichiers de secrets avant de lancer ces commandes.
+### Préparer les secrets
 
-   ```bash
-   export MDD_MYSQL_SECRETS_DIR="${MDD_MYSQL_SECRETS_DIR:-$HOME/.config/mdd/mysql}"
-   (
-     set -eu
-     umask 077
-     mkdir -p "$MDD_MYSQL_SECRETS_DIR"
-     for secret in root-password app-password; do
-       if [ ! -e "$MDD_MYSQL_SECRETS_DIR/$secret" ]; then
-         openssl rand -hex -out "$MDD_MYSQL_SECRETS_DIR/$secret" 32
-       fi
-     done
-   )
-   docker compose -f compose.yaml up -d --wait mysql
-   ```
+Depuis la racine du dépôt, créer les deux fichiers privés à la première utilisation. Si la base MDD existe déjà, utiliser les fichiers associés à son volume. Le compte qui possède le fichier `app-password` doit pouvoir le lire depuis le conteneur de l’API.
 
-   Compose attend qu’une requête SQL du compte `mdd` réussisse dans la base `mdd`. Le port publié est `127.0.0.1:3307`. S’il est occupé, définir par exemple `export MDD_MYSQL_PORT=3308` avant le démarrage. Le volume Docker `mdd_mysql-data` conserve les données. MySQL crée les comptes à la première initialisation du volume.
+```bash
+export MDD_MYSQL_SECRETS_DIR="${MDD_MYSQL_SECRETS_DIR:-$HOME/.config/mdd/mysql}"
+export MDD_API_UID="$(id -u)"
+(
+  set -eu
+  umask 077
+  mkdir -p "$MDD_MYSQL_SECRETS_DIR"
+  for secret in root-password app-password; do
+    if [ ! -e "$MDD_MYSQL_SECRETS_DIR/$secret" ]; then
+      openssl rand -hex -out "$MDD_MYSQL_SECRETS_DIR/$secret" 32
+    fi
+  done
+)
+```
 
-   Sur un poste où Docker exige `sudo`, transmettre explicitement le chemin des secrets du compte utilisateur. Depuis la racine, les commandes équivalentes sont les suivantes. Le fichier `compose.env` contient uniquement le chemin et le port.
+Sur un poste où Docker exige `sudo`, reprendre le fichier `compose.env` de la démonstration. Pour un poste neuf, le créer une fois avec la commande suivante. Pour un fichier existant, conserver ses valeurs et vérifier que `MDD_API_UID` correspond au propriétaire du secret si son UID diffère de 1000.
 
-   ```bash
-   printf 'MDD_MYSQL_SECRETS_DIR=%s\nMDD_MYSQL_PORT=%s\n' \
-     "$MDD_MYSQL_SECRETS_DIR" "${MDD_MYSQL_PORT:-3307}" > "$MDD_MYSQL_SECRETS_DIR/compose.env"
-   sudo docker compose --env-file "$MDD_MYSQL_SECRETS_DIR/compose.env" -f compose.yaml up -d --wait mysql
-   ```
+```bash
+if [ ! -e "$MDD_MYSQL_SECRETS_DIR/compose.env" ]; then
+  (umask 077
+   printf 'MDD_MYSQL_SECRETS_DIR=%s\nMDD_MYSQL_PORT=%s\nMDD_HTTPS_PORT=%s\nMDD_API_UID=%s\n' \
+     "$MDD_MYSQL_SECRETS_DIR" "${MDD_MYSQL_PORT:-3307}" "${MDD_HTTPS_PORT:-8443}" "$MDD_API_UID" \
+     > "$MDD_MYSQL_SECRETS_DIR/compose.env")
+fi
+```
 
-   Utiliser le même préfixe `sudo docker compose --env-file "$MDD_MYSQL_SECRETS_DIR/compose.env" -f compose.yaml` pour les commandes `exec`, `ps` et `stop` de ce guide.
+Dans les commandes ci-dessous, utiliser alors le préfixe `sudo docker compose --env-file "$MDD_MYSQL_SECRETS_DIR/compose.env" -f docker/compose.yaml`.
+
+### Déployer l’application complète avec Docker Compose
+
+Depuis la racine, Docker avec Compose et BuildKit construit le JAR Spring et les fichiers Angular avec les versions de Java et Node du projet. Flyway applique les migrations au démarrage de l’API. Pour reproduire une livraison, utiliser la même révision Git. [Images de construction et d’exécution](docker/Dockerfile)
+
+```bash
+docker compose -f docker/compose.yaml up -d --build --wait
+docker compose -f docker/compose.yaml ps
+```
+
+Ouvrir **https://localhost:8443**. Caddy sert l’application et transmet `/api` à Spring. Le certificat local est signé par l’autorité propre à cette démonstration. Pour vérifier HTTPS sans désactiver la validation TLS, copier **le certificat public** de cette autorité, puis demander la page d’inscription.
+
+```bash
+docker compose -f docker/compose.yaml exec -T web cat /data/caddy/pki/authorities/local/root.crt > "$MDD_MYSQL_SECRETS_DIR/mdd-local-ca.crt"
+curl --cacert "$MDD_MYSQL_SECRETS_DIR/mdd-local-ca.crt" --fail -H 'Accept: text/html' \
+  "https://localhost:${MDD_HTTPS_PORT:-8443}/register" -o /dev/null
+```
+
+Pour la recette navigateur, approuver ce certificat dans un profil de démonstration dédié. Créer un compte, se connecter et ouvrir le fil. Le port HTTPS et le port MySQL sont publiés sur la boucle locale. En cas de conflit, choisir `MDD_HTTPS_PORT` ou `MDD_MYSQL_PORT` avant le lancement et employer les mêmes valeurs pour la vérification. L’API est accessible par le frontal.
+
+Pour arrêter la pile, exécuter `docker compose -f docker/compose.yaml stop`. Relancer la commande `up` ci-dessus pour retrouver les comptes dans `mdd_mysql-data` et la même autorité HTTPS dans `mdd_web-data`. Pour diagnostiquer un service, consulter par exemple `docker compose -f docker/compose.yaml logs --tail=60 api`. Le changement des mots de passe d’une base déjà initialisée requiert une rotation dans MySQL.
+
+### Démarrer Angular et Spring depuis les sources
+
+1. Démarrer uniquement MySQL 8.4.13.1 avec `docker compose -f docker/compose.yaml up -d --wait mysql`. Le serveur et le client SQL sont fournis par l’image du projet. Le port MySQL par défaut est `127.0.0.1:3307`.
 
 2. Dans le même terminal, démarrer l’API. Flyway crée les tables des comptes, des sessions, des thèmes, des abonnements, des articles et des commentaires.
 
@@ -63,7 +91,7 @@ Le projet cible une démonstration pédagogique isolée. Le frontend utilise Ang
    mise exec -- npm start
    ```
 
-Pour arrêter MySQL en conservant le volume, exécuter `docker compose -f compose.yaml stop mysql` depuis la racine. La commande `up` ci-dessus réutilise le volume et les comptes.
+Pour arrêter MySQL en conservant le volume, exécuter `docker compose -f docker/compose.yaml stop mysql` depuis la racine. La commande `up` ci-dessus réutilise le volume et les comptes.
 
 **TypeScript dans VS Code.** Ouvrir la racine du dépôt puis, après `npm ci` dans `front/`, ouvrir un fichier `.ts`. Accepter la proposition d’utiliser la version TypeScript de l’espace de travail (5.8.3). Pour la sélectionner manuellement, lancer `TypeScript: Select TypeScript Version` dans la palette de commandes et choisir `Use Workspace Version`. VS Code mémorise ce choix pour cet espace de travail.
 
@@ -123,7 +151,7 @@ Le client et l’API partagent la même origine HTTPS. Le client récupère un j
 Sur une **base de démonstration neuve**, créer deux comptes fictifs via le formulaire avec les noms `alice` et `bob` et les e-mails `alice@example.test` et `bob@example.test`. Le scénario Playwright du catalogue utilise un même mot de passe pour ces deux comptes de test. Depuis la racine du dépôt, ouvrir ensuite le client SQL du conteneur.
 
 ```bash
-docker compose -f compose.yaml exec mysql sh -c 'export MYSQL_PWD="$(cat /run/secrets/mysql_app_password)"; exec mysql --default-character-set=utf8mb4 --protocol=TCP --host=127.0.0.1 --ssl-mode=REQUIRED --user=mdd --database=mdd'
+docker compose -f docker/compose.yaml exec mysql sh -c 'export MYSQL_PWD="$(cat /run/secrets/mysql_app_password)"; exec mysql --default-character-set=utf8mb4 --protocol=TCP --host=127.0.0.1 --ssl-mode=REQUIRED --user=mdd --database=mdd'
 ```
 
 Insérer les thèmes, abonner Alice à Java et créer trois articles datés. Le fil d’Alice contient les deux articles Java. Celui de Bob est vide.
