@@ -1,4 +1,4 @@
-package com.openclassrooms.mddapi;
+package com.openclassrooms.mddapi.k6;
 
 import java.nio.file.Files;
 import java.nio.file.Path;

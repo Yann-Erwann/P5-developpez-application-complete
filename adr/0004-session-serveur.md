@@ -16,4 +16,4 @@ La recette applique une expiration après 24 heures d’inactivité ou sept jour
 
 ## Vérification
 
-Les tests HTTP vérifient la rotation du cookie et du jeton, puis le refus de la session après déconnexion. Le test de changement de mot de passe ouvre deux sessions pour le titulaire et une pour un autre compte. Seul ce dernier garde accès à son profil. [Tests de session](../back/src/test/java/com/openclassrooms/mddapi/SessionApiTests.java) · [Tests du profil](../back/src/test/java/com/openclassrooms/mddapi/ProfileApiTests.java)
+Les tests HTTP vérifient la rotation du cookie et du jeton, puis le refus de la session après déconnexion. Le test de changement de mot de passe ouvre deux sessions pour le titulaire et une pour un autre compte. Seul ce dernier garde accès à son profil. [Tests de session](../back/src/test/java/com/openclassrooms/mddapi/api/SessionApiTests.java) · [Tests du profil](../back/src/test/java/com/openclassrooms/mddapi/api/ProfileApiTests.java)

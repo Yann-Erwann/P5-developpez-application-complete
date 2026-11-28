@@ -1,5 +1,6 @@
-package com.openclassrooms.mddapi;
+package com.openclassrooms.mddapi.architecture;
 
+import com.openclassrooms.mddapi.MddApiApplication;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.Test;

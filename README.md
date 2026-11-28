@@ -93,7 +93,7 @@ En fonctionnement normal, les deux sondes renvoient `UP` et HTTP 200. Si MySQL s
    DEBUG=false TRACE=false SERVER_ADDRESS=127.0.0.1 mise exec -- sh mvnw spring-boot:run
    ```
 
-   Ces deux réglages désactivent le débogage et les traces pour ce lancement. L’API fixe également les journaux Spring Web et JDBC Core au niveau INFO. Un test de connexion et de lecture du profil contrôle que l’e-mail, le mot de passe, le cookie et le jeton CSRF témoins restent absents des journaux, même avec le débogage général de Spring Boot activé. [Test de confidentialité](back/src/test/java/com/openclassrooms/mddapi/ProfileLoggingTests.java)
+   Ces deux réglages désactivent le débogage et les traces pour ce lancement. L’API fixe également les journaux Spring Web et JDBC Core au niveau INFO. Un test de connexion et de lecture du profil contrôle que l’e-mail, le mot de passe, le cookie et le jeton CSRF témoins restent absents des journaux, même avec le débogage général de Spring Boot activé. [Test de confidentialité](back/src/test/java/com/openclassrooms/mddapi/api/ProfileLoggingTests.java)
 
 3. Dans un second terminal, démarrer le client depuis la racine. Ouvrir `https://localhost:4200` et accepter le certificat local du serveur de développement. Le proxy transmet `/api` à l’API sur `127.0.0.1:8080`. HTTPS permet au navigateur d’envoyer le cookie de session `Secure`.
 
@@ -200,7 +200,7 @@ Se connecter avec `alice`, puis avec `bob@example.test` après déconnexion. Tou
 
 ## Vérifier le projet
 
-**Backend.** Depuis `back/`, le wrapper exécute les contrôles Modulith et ArchUnit ainsi que les tests HTTP d’inscription, de CSRF, de session et de catalogue, ainsi que la sauvegarde du profil, les conflits entre identifiants et la révocation des sessions après changement de mot de passe. Il faut un moteur Docker accessible. Testcontainers lance un conteneur MySQL 8.4.13.1 éphémère avec son propre schéma, sur lequel Flyway applique les migrations. La suite peut être lancée même lorsque la démonstration Compose est arrêtée.
+**Backend.** Depuis `back/`, le wrapper exécute les contrôles Modulith et ArchUnit ainsi que les tests HTTP d’inscription, de CSRF, de session et de catalogue, ainsi que la sauvegarde du profil, les conflits entre identifiants et la révocation des sessions après changement de mot de passe. Il faut un moteur Docker accessible. Testcontainers lance un conteneur MySQL 8.4.13.1 éphémère avec son propre schéma, sur lequel Flyway applique les migrations. La suite peut être lancée même lorsque la démonstration Compose est arrêtée. [Guide des tests backend](back/src/test/README.md)
 
 ```bash
 mise exec -- sh mvnw -B clean verify
@@ -242,7 +242,7 @@ La [règle de fusion de main](.github/rulesets/main-quality.json) exige que `Bac
 
 Chaque lundi, Dependabot recherche les nouvelles versions npm dans `front/`, Maven dans `back/` et les mises à jour des actions GitHub utilisées par les workflows. Il peut ouvrir deux PR de version à la fois par écosystème. Les paquets Angular et NgRx sont examinés ensemble pour vérifier leurs dépendances compatibles. Avant de fusionner une proposition, vérifier les contrôles de la PR et sa compatibilité avec les versions retenues pour la démonstration. [Configuration de Dependabot](.github/dependabot.yml) · [Décision de maintenance](adr/0007-maintenance-dependances.md)
 
-**Performance du fil.** Le test k6 du backend compare deux révisions déployées sur des bases neuves, avec 20 lecteurs authentifiés et 10 000 articles identiques. Il archive le débit, les latences, les erreurs et les plans MySQL des deux tris. [Rejouer la mesure](back/src/test/README.md)
+**Performance du fil.** Le test k6 du backend compare deux révisions déployées sur des bases neuves, avec 20 lecteurs authentifiés et 10 000 articles identiques. Il archive le débit, les latences, les erreurs et les plans MySQL des deux tris. [Rejouer la mesure](back/src/test/k6/README.md)
 
 **Parcours navigateur.** Utiliser les serveurs et une base Docker réservée à la recette. Le scénario d’inscription crée un compte fictif à chaque exécution sur ordinateur et mobile. Les scénarios du fil, du catalogue et du profil utilisent les comptes Alice et Bob. Celui du fil vérifie les deux ordres au clavier et les cartes visibles pour chaque compte. Le profil d’Alice affiche Java et celui de Bob affiche la liste vide. Le scénario d’édition crée son propre compte, sauvegarde deux identifiants et change le mot de passe avant de se reconnecter. Le scénario d’abonnement utilise un compte dédié, suit TypeScript au clavier, recharge la page, se désabonne depuis le profil et revient dans le catalogue. Le scénario de discussion fait commenter l’article par un second membre, recharge la page et vérifie que l’autre article reste vide. Un autre scénario intercepte la lecture du catalogue pour reproduire une erreur réseau suivie d’une liste vide. Depuis `front/`, saisir le mot de passe de recette et lancer Playwright. Les captures sont écrites dans `dist/e2e-results/`.
 

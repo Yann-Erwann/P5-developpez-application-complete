@@ -7,8 +7,8 @@ on:
     paths: &feed_paths
       - back/src/main/**
       - back/src/test/k6/**
-      - back/src/test/compose.feed-load.yaml
-      - back/src/test/java/com/openclassrooms/mddapi/FeedLoadFixtureIT.java
+      - '!back/src/test/k6/**.md'
+      - back/src/test/java/com/openclassrooms/mddapi/k6/FeedLoadFixtureIT.java
       - back/pom.xml
       - back/mise.toml
       - docker/compose.yaml
@@ -29,7 +29,7 @@ jobs:
     env:
       MDD_BENCH_PROJECT: mdd-feed-ci
       COMPOSE_PROJECT_NAME: mdd-feed-ci
-      COMPOSE_FILE: docker/compose.yaml:back/src/test/compose.feed-load.yaml
+      COMPOSE_FILE: docker/compose.yaml:back/src/test/k6/compose.yaml
       MDD_HTTPS_PORT: "0"
       MDD_MYSQL_PORT: "0"
       MDD_BENCH_REVISION: ${{ github.sha }}

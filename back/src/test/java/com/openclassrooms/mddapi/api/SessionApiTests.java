@@ -1,4 +1,4 @@
-package com.openclassrooms.mddapi;
+package com.openclassrooms.mddapi.api;
 
 import java.net.http.HttpClient;
 import java.net.URLEncoder;

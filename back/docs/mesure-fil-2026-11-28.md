@@ -1,6 +1,6 @@
 # Mesures du fil du 28 novembre 2026
 
-Les deux piles ont tourné successivement sur la même machine Linux amd64 (Xeon E5-2670 v3, 8 processeurs disponibles). Chacune avait sa propre base neuve. Le client JUnit de `c10b716` utilise Java 21.0.13.1+2. Le moteur Docker est en version 29.9.1, Compose en 5.6.0 et le serveur MySQL renvoie 8.4.13. Les deux passages utilisent la même image MySQL, `8c233bad33d5`. [Protocole et jeu de données](README.md)
+Les deux piles ont tourné successivement sur la même machine Linux amd64 (Xeon E5-2670 v3, 8 processeurs disponibles). Chacune avait sa propre base neuve. Le client JUnit de `c10b716` utilise Java 21.0.13.1+2. Le moteur Docker est en version 29.9.1, Compose en 5.6.0 et le serveur MySQL renvoie 8.4.13. Les deux passages utilisent la même image MySQL, `8c233bad33d5`. [Protocole et jeu de données](../src/test/k6/README.md)
 
 La référence `a19666b` précède les sondes applicatives. La révision `6607f8d` les inclut. Les deux versions servent la même requête de fil avec les mêmes index. [Diff des révisions](https://github.com/Yann-Erwann/P5-developpez-application-complete/compare/a19666b54dd374e1b333877761e091a7b62694d1...6607f8d63ade3205db2b6c564b8fc59f0dd25be0)
 
@@ -13,7 +13,7 @@ Le p95 augmente de 0,9 ms sur cette paire. Il faut plusieurs passages dans les d
 
 ## Passage de JUnit à k6
 
-Sur la même révision applicative `8f5bf9c`, chaque générateur a lu la première page en HTTP/1.1 sur sa propre pile neuve. Chaque essai utilise 20 comptes, 10 000 articles, les deux tris et une fenêtre de 60 secondes après échauffement. Chaque réponse comptabilisée contient les 20 identifiants attendus. [Scénario k6](k6/feed.js)
+Sur la même révision applicative `8f5bf9c`, chaque générateur a lu la première page en HTTP/1.1 sur sa propre pile neuve. Chaque essai utilise 20 comptes, 10 000 articles, les deux tris et une fenêtre de 60 secondes après échauffement. Chaque réponse comptabilisée contient les 20 identifiants attendus. [Scénario k6](../src/test/k6/feed.js)
 
 | Générateur | Lectures réussies | Erreurs | Lectures/s | Médiane | p95 |
 | --- | ---: | ---: | ---: | ---: | ---: |
