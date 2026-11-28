@@ -1,13 +1,38 @@
 package com.openclassrooms.mddapi.identity.internal;
 
+import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockFilterChain;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class RequestBudgetTests {
+    @Test
+    void boundsSessionAllocationBeforeItReachesTheServlet() throws Exception {
+        var filter = new AnonymousSessionFilter(new RequestBudget(() -> 0, 1, 2), new ApiProblems(new ObjectMapper()));
+        var peers = List.of("A", "A", "B", "C");
+        for (int i = 0; i < peers.size(); i++) {
+            var request = new MockHttpServletRequest("GET", "/api/csrf");
+            request.setRemoteAddr(Objects.requireNonNull(peers.get(i)));
+            var response = new MockHttpServletResponse();
+            filter.doFilter(request, response, new MockFilterChain());
+            boolean limited = i == 1 || i == 3;
+            assertThat(response.getStatus()).isEqualTo(limited ? 429 : 200);
+            if (limited) {
+                assertThat(request.getSession(false)).isNull();
+            } else {
+                assertThat(request.getSession(false)).isNotNull();
+            }
+        }
+    }
+
     @Test
     void limitsThePeerAcrossSessionsAndWaitsUntilBothQuotasAreAvailable() {
         var clock = new AtomicLong();

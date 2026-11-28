@@ -10,7 +10,9 @@ paths:
       description: >
         Crée une session anonyme si nécessaire. Le client conserve le cookie
         SESSION et présente le jeton dans X-CSRF-TOKEN pour les écritures.
-        Renouveler le jeton après connexion, déconnexion ou expiration.
+        Renouveler le jeton après connexion, déconnexion ou expiration. Une session anonyme
+        expire après cinq minutes d’inactivité. Chaque instance accepte au plus 120 créations
+        par adresse et 600 au total par fenêtre de cinq minutes. Les sessions existantes réutilisent leur jeton.
       responses:
         '200':
           description: Jeton à conserver en mémoire par le client.
@@ -25,6 +27,8 @@ paths:
                 properties:
                   token:
                     type: string
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/users:
     post:
       operationId: registerAccount
@@ -576,6 +580,15 @@ components:
         type: string
         example: no-store
   responses:
+    RateLimited:
+      description: Quota atteint. Le délai avant une nouvelle tentative est exprimé en secondes.
+      headers:
+        Retry-After:
+          schema: { type: integer, minimum: 1 }
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     InvalidSubscriptionRequest:
       description: Identifiant non numérique ou corps de requête non vide.
       content:

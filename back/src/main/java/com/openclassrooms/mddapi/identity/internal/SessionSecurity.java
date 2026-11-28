@@ -1,12 +1,14 @@
 package com.openclassrooms.mddapi.identity.internal;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.benmanes.caffeine.cache.Ticker;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -25,6 +27,7 @@ import org.springframework.security.web.authentication.session.CompositeSessionA
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.session.web.http.CookieSerializer;
 import org.springframework.session.web.http.DefaultCookieSerializer;
@@ -64,7 +67,8 @@ class SessionSecurity {
 
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http, AccountDetailsService accounts, PasswordEncoder encoder,
-            ObjectMapper json, Clock clock, AccountRepository repository, SecurityContextLogoutHandler logout) throws Exception {
+            ObjectMapper json, Clock clock, AccountRepository repository, SecurityContextLogoutHandler logout,
+            @Value("${spring.session.timeout}") Duration authenticatedIdleTimeout) throws Exception {
         var provider = new DaoAuthenticationProvider(accounts);
         provider.setPasswordEncoder(encoder);
         var problems = new ApiProblems(json);
@@ -76,7 +80,9 @@ class SessionSecurity {
         login.setSessionAuthenticationStrategy(new CompositeSessionAuthenticationStrategy(List.of(
                 new ChangeSessionIdAuthenticationStrategy(), new CsrfAuthenticationStrategy(csrf))));
         login.setAuthenticationSuccessHandler((request, response, authentication) -> {
-            lifetime.start(request.getSession());
+            var session = request.getSession();
+            session.setMaxInactiveInterval(Math.toIntExact(authenticatedIdleTimeout.toSeconds()));
+            lifetime.start(session);
             response.setStatus(HttpServletResponse.SC_NO_CONTENT);
         });
         login.setAuthenticationFailureHandler((request, response, exception) -> problems.write(response,
@@ -94,6 +100,8 @@ class SessionSecurity {
             .exceptionHandling(errors -> errors
                 .authenticationEntryPoint((request, response, cause) -> problems.write(response, HttpStatus.UNAUTHORIZED))
                 .accessDeniedHandler((request, response, cause) -> problems.write(response, HttpStatus.FORBIDDEN)))
+            .addFilterBefore(new AnonymousSessionFilter(new RequestBudget(Ticker.systemTicker(), 120, 600), problems),
+                    CsrfFilter.class)
             .addFilterAfter(lifetime, SecurityContextHolderFilter.class)
             .addFilterAt(login, UsernamePasswordAuthenticationFilter.class)
             .build();

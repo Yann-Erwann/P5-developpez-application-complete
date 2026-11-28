@@ -5,6 +5,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Base64;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -19,6 +20,12 @@ class SessionApiTests extends SessionHttpFixture {
         assertProblem(login(anonymous.cookie(), null, account.email(), account.password()), 403);
         String queryToken = URLEncoder.encode(anonymous.token(), StandardCharsets.UTF_8);
         assertProblem(call("POST", "/api/session?_csrf=" + queryToken, anonymous.cookie(), null, "{}"), 403);
+        String id = new String(Base64.getDecoder().decode(anonymous.cookie().substring("SESSION=".length())), StandardCharsets.US_ASCII);
+        assertThat(jdbc.queryForObject("SELECT MAX_INACTIVE_INTERVAL FROM SPRING_SESSION WHERE SESSION_ID = ?", Integer.class, id))
+                .isEqualTo(300);
+        var noSession = call("POST", "/api/session", null, null, "{}");
+        assertProblem(noSession, 403);
+        assertThat(noSession.headers().allValues(HttpHeaders.SET_COOKIE)).isEmpty();
         var other = csrf(null);
         assertProblem(login(anonymous.cookie(), other.token(), account.email(), account.password()), 403);
         assertProblem(login(anonymous.cookie(), anonymous.token(), account.email(), "wrong"), 401);
