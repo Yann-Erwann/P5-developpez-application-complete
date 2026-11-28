@@ -2,6 +2,8 @@
 
 Le parcours mesuré est la lecture authentifiée de `GET /api/feed` en HTTPS via Caddy, Spring et MySQL. Pour comparer deux révisions, construire la pile de chacune et utiliser la même version du client JUnit pour les deux. Le test vise uniquement la boucle locale et une base dédiée nommée `mdd_feed_test`.
 
+[Consulter la comparaison du 28 novembre 2026](mesure-2026-11-28.md)
+
 ## Préparer une révision
 
 Depuis la racine du clone qui contient le test, ouvrir Bash sur un poste équipé de Docker Compose, Git, mise et OpenSSL. Installer le JDK du client avec `(cd back && mise install)`. Réserver le poste pendant les mesures. Chaque passage utilise une nouvelle base et une autorité TLS propre. Exécuter les trois blocs dans le même shell Bash dédié au passage. Si le moteur nécessite sudo, définir `engine() { sudo docker "$@"; }` à la place de la définition ci-dessous.
