@@ -204,12 +204,10 @@ oasdiff validate --allow-external-refs=false --fail-on INFO back/openapi.yaml
 oasdiff breaking --allow-external-refs=false --fail-on WARN origin/main:back/openapi.yaml back/openapi.yaml
 ```
 
-**Contrat du client Angular.** Le contrôle TypeScript compare les corps JSON envoyés par le client et les types de réponse qu’il consomme aux déclarations générées depuis OpenAPI. Les assertions et les dépendances de test se trouvent dans `contract-tests/`. Depuis `front/`, avec les dépendances Angular installées, exécuter les trois commandes suivantes.
+**Contrat du client Angular.** Depuis `front/`, après `mise exec -- npm ci`, exécuter la commande ci-dessous. Elle génère les types depuis `back/openapi.yaml`, puis compile les [assertions du client Angular](front/tests/angular-http.contract.ts) pour vérifier la compatibilité des corps JSON envoyés et des réponses attendues.
 
 ```bash
-mise exec -- npm ci --prefix ../contract-tests --ignore-scripts
-mise exec -- ../contract-tests/node_modules/.bin/openapi-typescript ../back/openapi.yaml -o ../back/target/openapi/types.d.ts
-mise exec -- ./node_modules/.bin/tsc -p ../contract-tests
+mise exec -- npm run check:contract
 ```
 
 Les rapports de couverture sont disponibles après exécution dans `back/target/site/jacoco/index.html` et `front/coverage/front/index.html`.
