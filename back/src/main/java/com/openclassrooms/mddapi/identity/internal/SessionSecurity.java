@@ -11,12 +11,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -63,6 +65,19 @@ class SessionSecurity {
     @Bean
     SecurityContextLogoutHandler logoutHandler() {
         return new SecurityContextLogoutHandler();
+    }
+
+    @Bean
+    @Order(1)
+    SecurityFilterChain probeSecurity(HttpSecurity http) throws Exception {
+        return http.securityMatcher("/actuator", "/actuator/**")
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            // Writes are denied below. A rejected probe must not allocate a JDBC session for a CSRF token.
+            .csrf(csrf -> csrf.ignoringRequestMatchers("/actuator", "/actuator/**"))
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(HttpMethod.GET, "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
+                .anyRequest().denyAll())
+            .build();
     }
 
     @Bean
