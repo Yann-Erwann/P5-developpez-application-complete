@@ -8,6 +8,7 @@ https://localhost {
 
 	@api path /api /api/*
 	handle @api {
+		respond /api/users 503
 		reverse_proxy api:8080
 	}
 
