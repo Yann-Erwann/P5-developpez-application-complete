@@ -6,6 +6,8 @@ Ces fiches expliquent les choix qui engagent plusieurs parties de l’applicatio
 | --- | --- | --- |
 | [0001](0001-monolithe-modulaire.md) | Organiser l’API Spring par métier dans un monolithe | Appliquée au MVP |
 | [0002](0002-etat-angular.md) | Partager l’état de session et garder le tri et la pagination dans le fil | Appliquée au MVP |
+| [0003](0003-mysql-migrations.md) | Versionner le schéma MySQL et isoler la base de test | Appliquée au MVP |
+| [0004](0004-session-serveur.md) | Conserver la session du navigateur côté serveur | Appliquée au MVP |
 
 ## Faire évoluer le registre
 
