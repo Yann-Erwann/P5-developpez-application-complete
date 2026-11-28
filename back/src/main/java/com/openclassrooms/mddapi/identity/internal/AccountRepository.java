@@ -3,6 +3,7 @@ package com.openclassrooms.mddapi.identity.internal;
 import java.sql.Types;
 import java.util.Optional;
 
+import org.springframework.dao.DataRetrievalFailureException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -34,7 +35,11 @@ class AccountRepository {
         jdbc.sql("INSERT INTO mdd_account (username, email, password_hash) VALUES (:username, :email, :hash)")
             .param("username", username).param("email", email).param("hash", hash)
             .update(key, "id");
-        return Optional.of(key.getKey().longValue());
+        Number id = key.getKey();
+        if (id == null) {
+            throw new DataRetrievalFailureException("Account insert returned no generated id");
+        }
+        return Optional.of(id.longValue());
     }
 
     private void lockIdentifiers() {

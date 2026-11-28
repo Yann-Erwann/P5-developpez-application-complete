@@ -11,6 +11,7 @@ import java.util.OptionalLong;
 
 import com.openclassrooms.mddapi.publishing.PublishedArticles.Author;
 import com.openclassrooms.mddapi.publishing.PublishedArticles.Topic;
+import org.springframework.dao.DataRetrievalFailureException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
@@ -34,7 +35,7 @@ class ArticleRepository {
                 SELECT id, :author, :title, :body FROM mdd_topic WHERE id = :topic
                 """).param("author", authorId).param("topic", draft.topicId())
                 .param("title", draft.title()).param("body", draft.body()).update(key, "id");
-        return inserted == 0 ? OptionalLong.empty() : OptionalLong.of(key.getKey().longValue());
+        return inserted == 0 ? OptionalLong.empty() : OptionalLong.of(generatedId(key));
     }
 
     Optional<ArticleDetail> find(long id) {
@@ -62,7 +63,15 @@ class ArticleRepository {
                 """).param("article", articleId).param("author", authorId).param("body", body).update(key, "id");
         if (inserted == 0) return Optional.empty();
         return Optional.of(jdbc.sql(SELECT_COMMENT + "WHERE c.id = ?")
-                .param(key.getKey().longValue()).query(ArticleRepository::comment).single());
+                .param(generatedId(key)).query(ArticleRepository::comment).single());
+    }
+
+    private static long generatedId(GeneratedKeyHolder key) {
+        Number id = key.getKey();
+        if (id == null) {
+            throw new DataRetrievalFailureException("Publication insert returned no generated id");
+        }
+        return id.longValue();
     }
 
     private static ArticleDetail.Comment comment(ResultSet row, int index) throws SQLException {
