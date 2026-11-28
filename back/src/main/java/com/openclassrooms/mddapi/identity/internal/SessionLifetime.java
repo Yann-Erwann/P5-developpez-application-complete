@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import com.openclassrooms.mddapi.identity.AccountPrincipal;
+import org.springframework.lang.NonNull;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -34,8 +35,8 @@ final class SessionLifetime extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
-            throws IOException, ServletException {
+    protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
+            @NonNull FilterChain chain) throws IOException, ServletException {
         var session = request.getSession(false);
         var authentication = SecurityContextHolder.getContext().getAuthentication();
         boolean expired = session != null && session.getAttribute(DEADLINE) instanceof Long deadline && clock.millis() >= deadline;

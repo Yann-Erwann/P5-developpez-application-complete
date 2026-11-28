@@ -29,8 +29,8 @@ class ProfileService {
         if (email != null) email = Registration.trimIdentifier(email);
         if ((username != null && !Registration.validUsername(username)) || (email != null && !Registration.validEmail(email))
                 || (newPassword == null) != (currentPassword == null)
-                || (newPassword != null && (!Registration.validPassword(newPassword) || currentPassword.isEmpty()
-                        || currentPassword.length() > 1024))) {
+                || (newPassword != null && !Registration.validPassword(newPassword))
+                || (currentPassword != null && (currentPassword.isEmpty() || currentPassword.length() > 1024))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
         String hash = null;

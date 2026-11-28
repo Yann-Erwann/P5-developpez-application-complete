@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.lang.NonNull;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -33,7 +34,7 @@ class SessionLifetimeTests {
                 new SecurityContextLogoutHandler());
     }
 
-    private void accessAt(MockHttpSession session, Instant now) throws Exception {
+    private void accessAt(@NonNull MockHttpSession session, Instant now) throws Exception {
         var request = new MockHttpServletRequest();
         request.setSession(session);
         var lifetime = lifetimeAt(now);
