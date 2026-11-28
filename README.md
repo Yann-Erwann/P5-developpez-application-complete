@@ -63,33 +63,56 @@ Pour arrêter MySQL en conservant le volume, exécuter `docker compose -f compos
 
 **TypeScript dans VS Code.** Ouvrir la racine du dépôt puis, après `npm ci` dans `front/`, ouvrir un fichier `.ts`. Accepter la proposition d’utiliser la version TypeScript de l’espace de travail (5.8.3). Pour la sélectionner manuellement, lancer `TypeScript: Select TypeScript Version` dans la palette de commandes et choisir `Use Workspace Version`. VS Code mémorise ce choix pour cet espace de travail.
 
-## Créer un compte
+## FAQ utilisateur
+
+### Créer un compte
 
 Ouvrir l’accueil et choisir **S’inscrire**. Saisir un nom d’utilisateur, un e-mail et un mot de passe d’au moins huit caractères contenant une minuscule, une majuscule, un chiffre et un caractère spécial. Une fois le compte créé, se connecter avec le nom d’utilisateur ou l’e-mail pour accéder au fil.
 
 Si un identifiant est indisponible, vérifier les deux champs. Un nom d’utilisateur peut contenir `@`. Un e-mail et un nom d’utilisateur appartenant à deux personnes différentes doivent donc rester distincts, même si seule la casse change.
 
-## Modifier son profil
+### Modifier son profil
 
 Depuis **Profil**, modifier le nom d’utilisateur ou l’e-mail, puis choisir **Sauvegarder**. Le compte conserve ses abonnements et ses sessions ouvertes. Si un identifiant est déjà utilisé, le formulaire conserve la saisie pour la corriger.
 
 Pour changer le mot de passe, entrer le nouveau, confirmer le mot de passe actuel et sauvegarder. Chaque appareil devra se reconnecter. Le client appelle `PATCH /api/me` avec les seuls champs modifiés et le jeton CSRF de sa session. [Contrat et réponses HTTP](back/openapi.yaml)
 
-## Suivre ou quitter un thème
+### Suivre ou quitter un thème
 
 Dans **Thèmes**, choisir **S’abonner** sur la carte souhaitée. Après confirmation de l’API, le bouton devient **Déjà abonné** et se désactive. Dans **Profil → Abonnements**, choisir **Se désabonner** pour retirer la carte. Le thème redevient disponible dans le catalogue. Ces actions sont conservées au rechargement et concernent uniquement le compte connecté.
 
-## Lire son fil d’actualité
+### Pourquoi mon fil est-il vide et comment le remplir ?
 
 Dans **Articles**, les publications des thèmes suivis apparaissent de la plus récente à la plus ancienne. **Trier par date** inverse l’ordre et revient à la première page. Le fil affiche 20 articles par page. Un compte sans publication dans ses abonnements peut ouvrir **Consulter les thèmes** depuis le fil vide.
 
-## Publier et commenter un article
+### Publier et commenter un article
 
 Dans **Articles**, choisir **Créer un article**. Sélectionner un thème du catalogue, saisir le titre (255 caractères au maximum) et le contenu (10 000 caractères au maximum), puis choisir **Créer**. Le détail s’ouvre avec le texte complet, le thème, le nom de l’auteur connecté et la date de publication.
 
 Un membre peut publier dans un thème avant de s’y abonner. Pour retrouver ensuite l’article dans son fil, suivre ce thème. Le titre dans le fil ouvre le détail. Les membres connectés peuvent aussi l’ouvrir directement par son adresse. Les commentaires y figurent dans l’ordre de publication, par pages de 20. Les boutons sous la discussion permettent de changer de page en conservant un brouillon.
 
 Sous **Commentaires**, saisir le texte puis choisir **Envoyer le commentaire** (l’icône en forme d’avion en papier). Chaque commentaire accepte jusqu’à 10 000 caractères et appartient à l’article ouvert. Un membre peut envoyer dix commentaires par minute, tous articles confondus. Le nom du membre connecté et la date de publication apparaissent automatiquement. Au clavier, la touche Tab mène du champ au bouton et Entrée envoie le commentaire. [Contrat HTTP](back/openapi.yaml)
+
+### Qui voit mon e-mail et comment me déconnecter ?
+
+Les autres membres voient votre nom sur vos articles et commentaires. Votre e-mail se consulte dans votre profil. Sur un poste partagé, choisissez **Se déconnecter** dans la navigation, accessible depuis le menu sur mobile. Fermer la fenêtre conserve la session.
+
+## Routes de l’API
+
+Le client et l’API partagent la même origine HTTPS. Le client récupère un jeton CSRF avant chaque écriture et le transmet dans l’en-tête `X-CSRF-TOKEN`. Le contrat précise les champs, les limites et les réponses d’erreur. [Contrat OpenAPI](back/openapi.yaml)
+
+| Route | Utilisation |
+| --- | --- |
+| `GET /api/csrf` | Obtenir le jeton associé à la session. |
+| `POST /api/users` | Créer un compte depuis l’accueil. |
+| `POST /api/session`, `DELETE /api/session` | Se connecter et se déconnecter. |
+| `GET /api/me`, `PATCH /api/me` | Consulter ou modifier son profil. |
+| `GET /api/topics` | Consulter le catalogue ou ses abonnements avec `subscribed=true`. |
+| `PUT /api/me/subscriptions/{topicId}`, `DELETE /api/me/subscriptions/{topicId}` | Suivre ou quitter un thème. |
+| `GET /api/feed` | Lire son fil paginé dans l’ordre choisi. |
+| `POST /api/articles` | Publier dans un thème. |
+| `GET /api/articles/{id}` | Lire un article et sa discussion. |
+| `POST /api/articles/{id}/comments` | Ajouter un commentaire à un article. |
 
 ## Préparer le catalogue et le fil de recette
 
