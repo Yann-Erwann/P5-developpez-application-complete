@@ -71,7 +71,7 @@ class RegistrationApiTests extends SessionHttpFixture {
                 .header(HttpHeaders.COOKIE, session.cookie()).header("X-CSRF-TOKEN", session.token())
                 .header(HttpHeaders.CONTENT_TYPE, "text/plain")
                 .POST(HttpRequest.BodyPublishers.ofString("{}")).build();
-        assertProblem(client.send(plain, HttpResponse.BodyHandlers.ofString()), 415);
+        assertProblem(send(plain), 415);
     }
 
     @Test

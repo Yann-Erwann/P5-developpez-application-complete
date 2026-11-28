@@ -97,7 +97,7 @@ class ProfileApiTests extends SessionHttpFixture {
     void concurrentProfileEditsCanClaimASharedLoginIdentifierOnlyOnce() throws Exception {
         var first = authenticate(account());
         var second = authenticate(account());
-        String shared = UUID.randomUUID() + "@example.test";
+        String shared = UUID.randomUUID() + "@example.org";
         var start = new CountDownLatch(1);
         try (var workers = Executors.newVirtualThreadPerTaskExecutor()) {
             var username = workers.submit(() -> {

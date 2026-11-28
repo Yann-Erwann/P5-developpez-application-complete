@@ -156,6 +156,8 @@ Se connecter avec `alice`, puis avec `bob@example.test` après déconnexion. Tou
 mise exec -- sh mvnw -B clean verify
 ```
 
+Les tests HTTP valident chaque réponse reçue de Spring contre [le contrat OpenAPI](back/openapi.yaml), y compris les réponses de Spring Security. Ils vérifient la méthode et le chemin, le statut, le type de contenu, les en-têtes décrits et le schéma du corps. Les cas d’erreur et les réponses vides passent par le même contrôle.
+
 Si le processus Java ne peut pas ouvrir le socket Docker, la suite accepte aussi un conteneur MySQL jetable démarré avec la CLI Docker. Dans ce cas, exporter son URL JDBC dans `MDD_TEST_MYSQL_URL`, son utilisateur dans `MDD_TEST_MYSQL_USERNAME` et son mot de passe dans `MDD_TEST_MYSQL_PASSWORD`. Utiliser un conteneur distinct avec un schéma vide réservé aux tests. Le volume de démonstration reste dédié aux données MDD.
 
 **Frontend.** Depuis `front/`, construire la version de production puis exécuter Jasmine avec Chrome ou Chromium. Définir `CHROME_BIN` si son exécutable n’est pas détecté.

@@ -6,6 +6,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -13,6 +14,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import com.atlassian.oai.validator.OpenApiInteractionValidator;
+import com.atlassian.oai.validator.model.Request;
+import com.atlassian.oai.validator.model.SimpleResponse;
+import com.atlassian.oai.validator.report.LevelResolver;
+import com.atlassian.oai.validator.report.ValidationReport;
+import com.atlassian.oai.validator.schema.SchemaValidator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +40,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestPropertySource("classpath:/application-test.properties")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 abstract class SessionHttpFixture {
+    private static final OpenApiInteractionValidator CONTRACT = OpenApiInteractionValidator
+            .createForSpecificationUrl(Path.of("openapi.yaml").toUri().toString())
+            .withStrictOperationPathMatching()
+            // OpenAPI permits extra properties unless the schema explicitly closes the object.
+            .withLevelResolver(LevelResolver.create()
+                    .withLevel(SchemaValidator.ADDITIONAL_PROPERTIES_KEY, ValidationReport.Level.IGNORE)
+                    .build())
+            .build();
+
     @LocalServerPort int port;
     @Autowired @NonNull JdbcTemplate jdbc;
     @Autowired ObjectMapper json;
@@ -47,7 +63,7 @@ abstract class SessionHttpFixture {
 
     Account account() {
         String username = "test-" + UUID.randomUUID();
-        String email = username + "@example.test";
+        String email = username + "@example.org";
         String password = UUID.randomUUID() + "aA!";
         long id = new SimpleJdbcInsert(jdbc).withTableName("mdd_account").usingColumns("username", "email", "password_hash")
             .usingGeneratedKeyColumns("id")
@@ -82,13 +98,29 @@ abstract class SessionHttpFixture {
             request.header(HttpHeaders.CONTENT_TYPE, "application/json");
         }
         request.method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
-        var response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        return send(request.build());
+    }
+
+    HttpResponse<String> send(HttpRequest request) throws Exception {
+        var response = client.send(request, HttpResponse.BodyHandlers.ofString());
         for (String header : response.headers().allValues(HttpHeaders.SET_COOKIE)) {
             var issued = HttpCookie.parse(header).getFirst();
             if ("SESSION".equals(issued.getName()) && !issued.getValue().isEmpty()) {
                 sessions.add(new String(Base64.getDecoder().decode(issued.getValue()), StandardCharsets.US_ASCII));
             }
         }
+        var actual = SimpleResponse.Builder.status(response.statusCode());
+        response.headers().map().forEach(actual::withHeader);
+        if (!response.body().isEmpty()) {
+            actual.withBody(response.body());
+        }
+        String path = request.uri().getPath();
+        var report = CONTRACT.validateResponse(path, Request.Method.valueOf(request.method()), actual.build());
+        assertThat(report.getMessages())
+                .as("OpenAPI %s %s → %d", request.method(), path, response.statusCode())
+                .filteredOn(message -> message.getLevel() == ValidationReport.Level.ERROR)
+                .extracting(ValidationReport.Message::getKey)
+                .isEmpty();
         return response;
     }
 
