@@ -59,6 +59,8 @@ Le projet cible une démonstration pédagogique isolée. Le frontend utilise Ang
 
 Pour arrêter MySQL en conservant le volume, exécuter `docker compose -f compose.yaml stop mysql` depuis la racine. La commande `up` ci-dessus réutilise le volume et les comptes.
 
+**TypeScript dans VS Code.** Ouvrir la racine du dépôt puis, après `npm ci` dans `front/`, ouvrir un fichier `.ts`. Accepter la proposition d’utiliser la version TypeScript de l’espace de travail (5.8.3). Pour la sélectionner manuellement, lancer `TypeScript: Select TypeScript Version` dans la palette de commandes et choisir `Use Workspace Version`. VS Code mémorise ce choix pour cet espace de travail.
+
 ## Créer un compte
 
 Ouvrir l’accueil et choisir **S’inscrire**. Saisir un nom d’utilisateur, un e-mail et un mot de passe d’au moins huit caractères contenant une minuscule, une majuscule, un chiffre et un caractère spécial. Une fois le compte créé, se connecter avec le nom d’utilisateur ou l’e-mail pour accéder au fil.
