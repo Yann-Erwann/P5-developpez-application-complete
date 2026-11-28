@@ -14,4 +14,4 @@ Flyway applique les migrations SQL versionnées, y compris celles des sessions J
 
 ## Vérification
 
-Avec Docker disponible, exécuter `mise exec -- sh mvnw -B -Dtest=TopicCatalogApiTests test` depuis `back/`. Le scénario d’abonnement envoie deux requêtes concurrentes et vérifie les deux réponses `204`, puis la présence du thème une seule fois dans le catalogue suivi. Lors d’un changement de version MySQL, rejouer aussi les migrations sur une copie de base peuplée. [Tests du catalogue](../back/src/test/java/com/openclassrooms/mddapi/TopicCatalogApiTests.java)
+Avec Docker disponible, exécuter `mise exec -- sh mvnw -B -Dtest=TopicCatalogApiTests test` depuis `back/`. Le scénario d’abonnement envoie deux requêtes concurrentes et vérifie les deux réponses `204`, puis la présence du thème une seule fois dans le catalogue suivi. Lors d’un changement de version MySQL, rejouer aussi les migrations sur une copie de base peuplée. [Tests du catalogue](../back/src/test/java/com/openclassrooms/mddapi/api/TopicCatalogApiTests.java)

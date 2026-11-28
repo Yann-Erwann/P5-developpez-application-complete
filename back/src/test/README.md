@@ -63,7 +63,7 @@ measure_status=0
 cat "$MDD_BENCH_DIR/results/metrics.json"
 ```
 
-Le client k6 mesure en millisecondes le temps entre l’envoi et la réception du corps complet, en HTTP/1.1 comme le client Java historique. La médiane et le p95 k6 portent sur les pages valides. Le débit couvre la période de charge jusqu’à la dernière réponse, échauffement exclu. Le rapport conserve les erreurs HTTP, de transport et de contenu. Une erreur ou l’absence de lecture réussie fait échouer le test. [Scénario k6](k6/feed.js) · [Préparation de la base](java/com/openclassrooms/mddapi/FeedLoadFixtureIT.java)
+Le client k6 mesure en millisecondes le temps entre l’envoi et la réception du corps complet, en HTTP/1.1 comme le client Java historique. La médiane et le p95 k6 portent sur les pages valides. Le débit couvre la période de charge jusqu’à la dernière réponse, échauffement exclu. Le rapport conserve les erreurs HTTP, de transport et de contenu. Une erreur ou l’absence de lecture réussie fait échouer le test. [Scénario k6](k6/feed.js) · [Préparation de la base](java/com/openclassrooms/mddapi/k6/FeedLoadFixtureIT.java)
 
 ## Archiver les plans et comparer
 

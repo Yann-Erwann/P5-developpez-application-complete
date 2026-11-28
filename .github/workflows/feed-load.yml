@@ -8,7 +8,7 @@ on:
       - back/src/main/**
       - back/src/test/k6/**
       - back/src/test/compose.feed-load.yaml
-      - back/src/test/java/com/openclassrooms/mddapi/FeedLoadFixtureIT.java
+      - back/src/test/java/com/openclassrooms/mddapi/k6/FeedLoadFixtureIT.java
       - back/pom.xml
       - back/mise.toml
       - docker/compose.yaml

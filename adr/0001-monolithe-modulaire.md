@@ -14,4 +14,4 @@ MDD livre une seule API Spring, organisée autour des modules métier `identity`
 
 ## Vérification
 
-Depuis `back/`, exécuter `mise exec -- sh mvnw -B -Dtest=ModuleArchitectureTests test`. Spring Modulith vérifie les frontières des modules et l’absence de cycles. ArchUnit recherche, dans les contrôleurs, les dépendances directes aux repositories et aux API de persistance. [Tests d’architecture](../back/src/test/java/com/openclassrooms/mddapi/ModuleArchitectureTests.java)
+Depuis `back/`, exécuter `mise exec -- sh mvnw -B -Dtest=ModuleArchitectureTests test`. Spring Modulith vérifie les frontières des modules et l’absence de cycles. ArchUnit recherche, dans les contrôleurs, les dépendances directes aux repositories et aux API de persistance. [Tests d’architecture](../back/src/test/java/com/openclassrooms/mddapi/architecture/ModuleArchitectureTests.java)

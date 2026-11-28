@@ -93,7 +93,7 @@ En fonctionnement normal, les deux sondes renvoient `UP` et HTTP 200. Si MySQL s
    DEBUG=false TRACE=false SERVER_ADDRESS=127.0.0.1 mise exec -- sh mvnw spring-boot:run
    ```
 
-   Ces deux réglages désactivent le débogage et les traces pour ce lancement. L’API fixe également les journaux Spring Web et JDBC Core au niveau INFO. Un test de connexion et de lecture du profil contrôle que l’e-mail, le mot de passe, le cookie et le jeton CSRF témoins restent absents des journaux, même avec le débogage général de Spring Boot activé. [Test de confidentialité](back/src/test/java/com/openclassrooms/mddapi/ProfileLoggingTests.java)
+   Ces deux réglages désactivent le débogage et les traces pour ce lancement. L’API fixe également les journaux Spring Web et JDBC Core au niveau INFO. Un test de connexion et de lecture du profil contrôle que l’e-mail, le mot de passe, le cookie et le jeton CSRF témoins restent absents des journaux, même avec le débogage général de Spring Boot activé. [Test de confidentialité](back/src/test/java/com/openclassrooms/mddapi/api/ProfileLoggingTests.java)
 
 3. Dans un second terminal, démarrer le client depuis la racine. Ouvrir `https://localhost:4200` et accepter le certificat local du serveur de développement. Le proxy transmet `/api` à l’API sur `127.0.0.1:8080`. HTTPS permet au navigateur d’envoyer le cookie de session `Secure`.
 
