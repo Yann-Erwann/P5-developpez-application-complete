@@ -4,6 +4,10 @@ Le parcours mesuré est la lecture authentifiée de `GET /api/feed` en HTTPS via
 
 [Consulter la comparaison du 28 novembre 2026](mesure-fil-2026-11-28.md)
 
+## Exécution dans GitHub Actions
+
+Le workflow **Feed load** démarre sur les PR et les changements de `main` qui touchent les chemins suivis du backend ou de sa pile. Pour lancer une mesure à la demande, utiliser **Actions → Feed load → Run workflow**. Télécharger l’artefact `feed-load` pour consulter `metrics.json` et les plans SQL ascendant et descendant. La révision mesurée figure dans le JSON. Les erreurs de lecture font échouer le job. La latence est archivée pendant 14 jours pour comparaison. [Workflow](../../../.github/workflows/feed-load.yml)
+
 ## Préparer une révision
 
 Depuis la racine du clone qui contient le test, ouvrir Bash sur un poste équipé de Docker Compose, Git, mise et OpenSSL. Installer le JDK de la fixture avec `(cd back && mise install)`, puis k6 avec `(cd back/src/test/k6 && mise install)`. Réserver le poste pendant les mesures. Chaque passage utilise une nouvelle base et une autorité TLS propre. Exécuter les trois blocs dans le même shell Bash dédié au passage. Si le moteur nécessite sudo, définir `engine() { sudo docker "$@"; }` à la place de la définition ci-dessous.
