@@ -19,9 +19,9 @@ import org.springframework.web.server.ResponseStatusException;
 final class JsonLoginFilter extends AbstractAuthenticationProcessingFilter {
     private final IdentityRequestBody reader;
     private final ApiProblems problems;
-    private final LoginAttempts attempts;
+    private final RequestBudget attempts;
 
-    JsonLoginFilter(AuthenticationManager manager, ObjectMapper json, ApiProblems problems, LoginAttempts attempts) {
+    JsonLoginFilter(AuthenticationManager manager, ObjectMapper json, ApiProblems problems, RequestBudget attempts) {
         super(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/session"), manager);
         this.reader = new IdentityRequestBody(json);
         this.problems = problems;
@@ -43,8 +43,14 @@ final class JsonLoginFilter extends AbstractAuthenticationProcessingFilter {
             return null;
         }
         String identifier = credentials.get("identifier").textValue().strip();
-        if (!attempts.allow(request.getRemoteAddr(), identifier)) {
-            response.setHeader(HttpHeaders.RETRY_AFTER, Long.toString(LoginAttempts.WINDOW.toSeconds()));
+        var session = request.getSession(false);
+        if (session == null) {
+            problems.write(response, HttpStatus.FORBIDDEN);
+            return null;
+        }
+        long retry = attempts.reserveOrRetryAfterSeconds(session.getId(), request.getRemoteAddr());
+        if (retry > 0) {
+            response.setHeader(HttpHeaders.RETRY_AFTER, Long.toString(retry));
             problems.write(response, HttpStatus.TOO_MANY_REQUESTS);
             return null;
         }

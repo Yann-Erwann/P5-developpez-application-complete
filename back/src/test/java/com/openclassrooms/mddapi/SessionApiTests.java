@@ -5,7 +5,6 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -65,12 +64,15 @@ class SessionApiTests extends SessionHttpFixture {
         var session = csrf(null);
         assertProblem(call("POST", "/api/session", session.cookie(), session.token(),
                 "{\"identifier\":\"a\",\"password\":\"b\",\"accountId\":1}"), 400);
-        String unknown = UUID.randomUUID().toString();
+        var owner = account();
         for (int i = 0; i < 10; i++) {
-            assertProblem(login(session.cookie(), session.token(), unknown, "wrong"), 401);
+            assertProblem(login(session.cookie(), session.token(), owner.username(), "wrong"), 401);
         }
-        var limited = login(session.cookie(), session.token(), unknown, "wrong");
+        var limited = login(session.cookie(), session.token(), owner.username(), "wrong");
         assertProblem(limited, 429);
-        assertThat(limited.headers().firstValue(HttpHeaders.RETRY_AFTER)).contains("300");
+        assertThat(Long.parseLong(limited.headers().firstValue(HttpHeaders.RETRY_AFTER).orElseThrow())).isBetween(1L, 300L);
+        var ownerBrowser = csrf(null);
+        assertThat(login(ownerBrowser.cookie(), ownerBrowser.token(), owner.username(), owner.password()).statusCode())
+                .isEqualTo(204);
     }
 }

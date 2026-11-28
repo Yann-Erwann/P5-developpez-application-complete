@@ -7,33 +7,37 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.Ticker;
 
-final class RegistrationAttempts {
+final class RequestBudget {
     private static final Duration WINDOW = Duration.ofMinutes(5);
     private final Ticker ticker;
-    private final Cache<String, Usage> bySession;
-    private final Cache<String, Usage> byAddress;
+    private final int clientLimit;
+    private final int groupLimit;
+    private final Cache<String, Usage> byClient;
+    private final Cache<String, Usage> byGroup;
 
-    RegistrationAttempts(Ticker ticker) {
+    RequestBudget(Ticker ticker, int clientLimit, int groupLimit) {
+        this.clientLimit = clientLimit;
+        this.groupLimit = groupLimit;
         this.ticker = ticker;
-        bySession = counters(ticker);
-        byAddress = counters(ticker);
+        byClient = counters(ticker);
+        byGroup = counters(ticker);
     }
 
     private static Cache<String, Usage> counters(Ticker ticker) {
         return Caffeine.newBuilder().maximumSize(10_000).expireAfterWrite(WINDOW).ticker(ticker).build();
     }
 
-    // Reserve both slots together. A blocked session must not exhaust the shared proxy allowance.
-    synchronized long reserveOrRetryAfterSeconds(String sessionId, String address) {
+    // Reserve both slots together. A blocked client must not consume the shared allowance.
+    synchronized long reserveOrRetryAfterSeconds(String clientKey, String groupKey) {
         long now = ticker.read();
-        Usage session = currentUsage(bySession, sessionId, now);
-        Usage peer = currentUsage(byAddress, address, now);
-        long wait = Math.max(session.remainingIfFull(10, now), peer.remainingIfFull(60, now));
+        Usage client = currentUsage(byClient, clientKey, now);
+        Usage group = currentUsage(byGroup, groupKey, now);
+        long wait = Math.max(client.remainingIfFull(clientLimit, now), group.remainingIfFull(groupLimit, now));
         if (wait > 0) {
             return Math.ceilDiv(wait, TimeUnit.SECONDS.toNanos(1));
         }
-        bySession.put(sessionId, session.increment());
-        byAddress.put(address, peer.increment());
+        byClient.put(clientKey, client.increment());
+        byGroup.put(groupKey, group.increment());
         return 0;
     }
 

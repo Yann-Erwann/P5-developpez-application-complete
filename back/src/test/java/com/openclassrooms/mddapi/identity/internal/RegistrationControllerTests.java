@@ -28,7 +28,7 @@ class RegistrationControllerTests {
         var service = mock(RegistrationService.class);
         when(service.register(any())).thenReturn(Optional.empty());
         var clock = new AtomicLong();
-        var attempts = new RegistrationAttempts(clock::get);
+        var attempts = new RequestBudget(clock::get, 10, 60);
         var mvc = MockMvcBuilders.standaloneSetup(new RegistrationController(service, new ObjectMapper(), attempts)).build();
         var first = form(new MockHttpSession());
         for (int i = 0; i < 10; i++) {

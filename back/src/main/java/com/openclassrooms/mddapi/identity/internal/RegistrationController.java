@@ -20,9 +20,9 @@ import org.springframework.web.server.ResponseStatusException;
 class RegistrationController {
     private final RegistrationService registration;
     private final IdentityRequestBody reader;
-    private final RegistrationAttempts attempts;
+    private final RequestBudget attempts;
 
-    RegistrationController(RegistrationService registration, ObjectMapper json, RegistrationAttempts attempts) {
+    RegistrationController(RegistrationService registration, ObjectMapper json, RequestBudget attempts) {
         this.registration = registration;
         this.attempts = attempts;
         reader = new IdentityRequestBody(json);

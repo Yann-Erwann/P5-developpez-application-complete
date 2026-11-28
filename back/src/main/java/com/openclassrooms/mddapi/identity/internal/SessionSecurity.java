@@ -42,8 +42,8 @@ class SessionSecurity {
     }
 
     @Bean
-    RegistrationAttempts registrationAttempts() {
-        return new RegistrationAttempts(Ticker.systemTicker());
+    RequestBudget registrationAttempts() {
+        return new RequestBudget(Ticker.systemTicker(), 10, 60);
     }
 
     @Bean
@@ -68,7 +68,7 @@ class SessionSecurity {
         var provider = new DaoAuthenticationProvider(accounts);
         provider.setPasswordEncoder(encoder);
         var problems = new ApiProblems(json);
-        var login = new JsonLoginFilter(new ProviderManager(provider), json, problems, new LoginAttempts(Ticker.systemTicker()));
+        var login = new JsonLoginFilter(new ProviderManager(provider), json, problems, new RequestBudget(Ticker.systemTicker(), 10, 60));
         var csrf = new HttpSessionCsrfTokenRepository();
         var contexts = new HttpSessionSecurityContextRepository();
         var lifetime = new SessionLifetime(clock, repository, logout);

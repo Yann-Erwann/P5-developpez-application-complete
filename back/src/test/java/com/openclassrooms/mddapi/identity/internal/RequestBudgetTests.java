@@ -7,11 +7,11 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class RegistrationAttemptsTests {
+class RequestBudgetTests {
     @Test
     void limitsThePeerAcrossSessionsAndWaitsUntilBothQuotasAreAvailable() {
         var clock = new AtomicLong();
-        var attempts = new RegistrationAttempts(clock::get);
+        var attempts = new RequestBudget(clock::get, 10, 60);
         for (int session = 0; session < 5; session++) {
             for (int count = 0; count < 10; count++) {
                 assertThat(attempts.reserveOrRetryAfterSeconds("browser-" + session, "proxy")).isZero();

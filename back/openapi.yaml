@@ -169,7 +169,7 @@ paths:
         '415':
           $ref: '#/components/responses/JsonRequired'
         '429':
-          description: Trop de tentatives pour cet identifiant ou cette adresse.
+          description: Quota de connexion atteint pour la session du navigateur (10) ou l’adresse réseau (60) sur cinq minutes.
           headers:
             Retry-After:
               description: Délai en secondes avant un nouvel essai.
