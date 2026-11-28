@@ -10,6 +10,7 @@ Ces fiches expliquent les choix qui engagent plusieurs parties de l’applicatio
 | [0004](0004-session-serveur.md) | Conserver la session du navigateur côté serveur | Appliquée au MVP |
 | [0005](0005-contrat-openapi.md) | Versionner le contrat HTTP et le vérifier côté client et serveur | Appliquée au MVP |
 | [0006](0006-deploiement-compose.md) | Déployer la démonstration complète avec Compose | Appliquée au MVP |
+| [0007](0007-maintenance-dependances.md) | Migrer Angular vers une version maintenue et corriger les dépendances de Spring Boot 3 | Appliquée au MVP |
 
 ## Faire évoluer le registre
 
