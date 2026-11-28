@@ -33,8 +33,7 @@ public class PublishedArticles {
                 JOIN mdd_topic t ON t.id = a.topic_id
                 JOIN mdd_account u ON u.id = a.author_id
                 WHERE a.topic_id IN (:topics)
-                ORDER BY %s LIMIT :limit OFFSET :offset
-                """.formatted(sort))
+                """ + "ORDER BY " + sort + " LIMIT :limit OFFSET :offset")
                 .param("topics", topicIds).param("limit", limit).param("offset", offset)
                 .query((row, index) -> new Summary(row.getLong("id"), row.getString("title"), row.getString("excerpt"),
                         new Topic(row.getLong("topic_id"), row.getString("name")),
