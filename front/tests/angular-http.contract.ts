@@ -1,12 +1,12 @@
 import type { Observable } from 'rxjs';
-import type { operations } from '../back/target/openapi/types';
-import type { ArticlesApi } from '../front/src/app/pages/articles/articles.api';
-import type { FeedApi } from '../front/src/app/pages/feed/feed.api';
-import type { ProfileApi } from '../front/src/app/pages/profile/profile.api';
-import type { RegistrationApi } from '../front/src/app/pages/register/registration.api';
-import type { TopicsApi } from '../front/src/app/pages/topics/topics.api';
-import type { CsrfApi } from '../front/src/app/session/csrf.api';
-import type { SessionStore } from '../front/src/app/session/session.store';
+import type { operations } from '../out-tsc/openapi/types';
+import type { ArticlesApi } from '../src/app/pages/articles/articles.api';
+import type { FeedApi } from '../src/app/pages/feed/feed.api';
+import type { ProfileApi } from '../src/app/pages/profile/profile.api';
+import type { RegistrationApi } from '../src/app/pages/register/registration.api';
+import type { TopicsApi } from '../src/app/pages/topics/topics.api';
+import type { CsrfApi } from '../src/app/session/csrf.api';
+import type { SessionStore } from '../src/app/session/session.store';
 
 type Session = InstanceType<typeof SessionStore>;
 type Json<T extends { content: { 'application/json': unknown } }> = T['content']['application/json'];
