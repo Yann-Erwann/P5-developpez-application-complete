@@ -2,12 +2,10 @@ package com.openclassrooms.mddapi;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -77,8 +75,7 @@ class FeedApiTests extends SessionHttpFixture {
     }
 
     private long topic(String name) {
-        long id = new SimpleJdbcInsert(jdbc).withTableName("mdd_topic").usingColumns("name", "description")
-                .usingGeneratedKeyColumns("id").executeAndReturnKey(Map.of("name", name, "description", name)).longValue();
+        long id = insertTopic(name, name);
         topics.add(id);
         return id;
     }

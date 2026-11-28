@@ -115,7 +115,7 @@ class RegistrationApiTests extends SessionHttpFixture {
                     trackCreatedAccount(json.readTree(response.body()).required("id").longValue());
                 }
             }
-            assertThat(responses).extracting(HttpResponse::statusCode).containsExactlyInAnyOrder(201, 409);
+            assertThat(responses).extracting(response -> response.statusCode()).containsExactlyInAnyOrder(201, 409);
         }
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM mdd_account WHERE username = ? OR email = ?",
                 Integer.class, shared, shared)).isOne();

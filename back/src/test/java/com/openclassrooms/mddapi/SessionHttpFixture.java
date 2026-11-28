@@ -20,7 +20,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
+import org.springframework.lang.NonNull;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
@@ -32,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 abstract class SessionHttpFixture {
     @LocalServerPort int port;
-    @Autowired JdbcTemplate jdbc;
+    @Autowired @NonNull JdbcTemplate jdbc;
     @Autowired ObjectMapper json;
     @Autowired private PasswordEncoder encoder;
     HttpClient client = HttpClient.newHttpClient();
@@ -49,7 +51,8 @@ abstract class SessionHttpFixture {
         String password = UUID.randomUUID() + "aA!";
         long id = new SimpleJdbcInsert(jdbc).withTableName("mdd_account").usingColumns("username", "email", "password_hash")
             .usingGeneratedKeyColumns("id")
-            .executeAndReturnKey(Map.of("username", username, "email", email, "password_hash", encoder.encode(password)))
+            .executeAndReturnKey(new MapSqlParameterSource("username", username).addValue("email", email)
+                    .addValue("password_hash", encoder.encode(password)))
             .longValue();
         accounts.add(id);
         return new Account(id, username, email, password);
@@ -57,6 +60,13 @@ abstract class SessionHttpFixture {
 
     void trackCreatedAccount(long id) {
         accounts.add(id);
+    }
+
+    long insertTopic(String name, String description) {
+        return new SimpleJdbcInsert(jdbc).withTableName("mdd_topic").usingColumns("name", "description")
+                .usingGeneratedKeyColumns("id")
+                .executeAndReturnKey(new MapSqlParameterSource("name", name).addValue("description", description))
+                .longValue();
     }
 
     HttpResponse<String> call(String method, String path, String cookie, String token, String body) throws Exception {

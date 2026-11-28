@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.lang.NonNull;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -39,8 +40,9 @@ class RegistrationControllerTests {
         mvc.perform(form(new MockHttpSession())).andExpect(status().isConflict());
     }
 
-    private MockHttpServletRequestBuilder form(MockHttpSession session) {
-        return post("/api/users").session(session).contentType(MediaType.APPLICATION_JSON)
+    @NonNull
+    private MockHttpServletRequestBuilder form(@NonNull MockHttpSession session) {
+        return post("/api/users").session(session).contentType(MediaType.APPLICATION_JSON_VALUE)
                 .content("{\"username\":\"dev\",\"email\":\"dev@example.test\",\"password\":\"Example1!\"}");
     }
 }

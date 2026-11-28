@@ -10,7 +10,6 @@ import java.util.concurrent.Executors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
-import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -119,8 +118,7 @@ class TopicCatalogApiTests extends SessionHttpFixture {
     }
 
     private long createTopic(String name, String description) {
-        long id = new SimpleJdbcInsert(jdbc).withTableName("mdd_topic").usingGeneratedKeyColumns("id")
-            .executeAndReturnKey(Map.of("name", name, "description", description)).longValue();
+        long id = insertTopic(name, description);
         topics.add(id);
         return id;
     }

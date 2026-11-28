@@ -6,7 +6,6 @@ import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ArticleApiTests extends SessionHttpFixture {
@@ -139,8 +138,7 @@ class ArticleApiTests extends SessionHttpFixture {
     }
 
     private void createTopic() {
-        topicId = new SimpleJdbcInsert(jdbc).withTableName("mdd_topic").usingColumns("name", "description")
-                .usingGeneratedKeyColumns("id").executeAndReturnKey(Map.of("name", "Test", "description", "Test")).longValue();
+        topicId = insertTopic("Test", "Test");
     }
 
     @AfterEach
