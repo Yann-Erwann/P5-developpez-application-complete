@@ -1,0 +1,105 @@
+name: Feed load
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: &feed_paths
+      - back/src/main/**
+      - back/src/test/k6/**
+      - back/src/test/compose.feed-load.yaml
+      - back/src/test/java/com/openclassrooms/mddapi/FeedLoadFixtureIT.java
+      - back/pom.xml
+      - back/mise.toml
+      - docker/compose.yaml
+      - docker/Dockerfile
+      - docker/Caddyfile
+      - .github/workflows/feed-load.yml
+  pull_request:
+    paths: *feed_paths
+
+permissions:
+  contents: read
+
+jobs:
+  feed:
+    name: k6 feed load
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      MDD_BENCH_PROJECT: mdd-feed-ci
+      COMPOSE_PROJECT_NAME: mdd-feed-ci
+      COMPOSE_FILE: docker/compose.yaml:back/src/test/compose.feed-load.yaml
+      MDD_HTTPS_PORT: "0"
+      MDD_MYSQL_PORT: "0"
+      MDD_BENCH_REVISION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5
+        with:
+          version: 2026.10.8
+          install: false
+      - name: Prepare isolated database and reader credentials
+        run: |
+          umask 077
+          work=$(mktemp -d "$RUNNER_TEMP/mdd-feed.XXXXXXXX")
+          mkdir "$work/secrets" "$work/results"
+          for name in root-password app-password reader-password; do
+            openssl rand -hex -out "$work/secrets/$name" 32
+          done
+          {
+            echo "MDD_BENCH_DIR=$work"
+            echo "MDD_MYSQL_SECRETS_DIR=$work/secrets"
+            echo "MDD_API_UID=$(id -u)"
+          } >> "$GITHUB_ENV"
+      - name: Deploy the revision under test
+        run: |
+          docker compose up -d --build --wait --wait-timeout 240
+          docker compose exec -T web cat /data/caddy/pki/authorities/local/root.crt > "$MDD_BENCH_DIR/ca.crt"
+          mysql_address=$(docker compose port mysql 3306)
+          https_address=$(docker compose port web 443)
+          echo "MDD_BENCH_MYSQL_PORT=${mysql_address##*:}" >> "$GITHUB_ENV"
+          echo "MDD_BENCH_HTTPS_PORT=${https_address##*:}" >> "$GITHUB_ENV"
+      - name: Seed 20 readers and 10000 articles
+        working-directory: back
+        run: |
+          mise trust mise.toml
+          mise install
+          mise exec -- sh mvnw -B -Djacoco.skip=true -Dtest=FeedLoadFixtureIT test
+      - name: Run the authenticated feed scenario
+        working-directory: back/src/test/k6
+        run: |
+          mise trust mise.toml
+          mise install
+          SSL_CERT_FILE="$MDD_BENCH_DIR/ca.crt" GODEBUG=http2client=0 mise exec -- k6 run --address='' feed.js
+      - name: Capture the observed MySQL query plans
+        run: |
+          for order in ASC DESC; do
+            docker compose exec -T mysql sh -c 'MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" exec mysql -uroot -D mdd_feed_test --batch --raw --skip-column-names' \
+              > "$MDD_BENCH_DIR/results/plan-$order.txt" <<SQL
+          SET @sample = (SELECT QUERY_SAMPLE_TEXT FROM performance_schema.events_statements_summary_by_digest
+            WHERE SCHEMA_NAME = DATABASE() AND DIGEST_TEXT LIKE 'SELECT %'
+            AND DIGEST_TEXT LIKE '%FROM \`mdd_article\`%' AND DIGEST_TEXT LIKE '%ORDER BY% $order %');
+          SELECT @sample;
+          SET @plan = CONCAT('EXPLAIN ANALYZE ', @sample);
+          START TRANSACTION READ ONLY;
+          PREPARE feed_plan FROM @plan;
+          EXECUTE feed_plan;
+          DEALLOCATE PREPARE feed_plan;
+          COMMIT;
+          SQL
+          done
+      - name: Archive the k6 measurements and SQL plans
+        if: ${{ !cancelled() && env.MDD_BENCH_DIR != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: feed-load
+          path: |
+            ${{ env.MDD_BENCH_DIR }}/results/metrics.json
+            ${{ env.MDD_BENCH_DIR }}/results/plan-*.txt
+          retention-days: 14
+      - name: Stop the isolated stack
+        if: ${{ always() && env.MDD_BENCH_DIR != '' }}
+        run: docker compose down

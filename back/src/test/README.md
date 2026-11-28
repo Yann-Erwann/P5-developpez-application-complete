@@ -1,12 +1,16 @@
 # Mesurer le fil d’articles
 
-Le parcours mesuré est la lecture authentifiée de `GET /api/feed` en HTTPS via Caddy, Spring et MySQL. Pour comparer deux révisions, construire la pile de chacune et utiliser la même version du client JUnit pour les deux. Le test vise uniquement la boucle locale et une base dédiée nommée `mdd_feed_test`.
+Le parcours mesuré est la lecture authentifiée de `GET /api/feed` en HTTPS via Caddy, Spring et MySQL. Pour comparer deux révisions, construire la pile de chacune et utiliser les mêmes versions de k6 et du scénario pour les deux. Le test vise uniquement la boucle locale et une base dédiée nommée `mdd_feed_test`.
 
-[Consulter la comparaison du 28 novembre 2026](mesure-2026-11-28.md)
+[Consulter la comparaison du 28 novembre 2026](mesure-fil-2026-11-28.md)
+
+## Exécution dans GitHub Actions
+
+Le workflow **Feed load** démarre sur les PR et les changements de `main` qui touchent les chemins suivis du backend ou de sa pile. Pour lancer une mesure à la demande, utiliser **Actions → Feed load → Run workflow**. Télécharger l’artefact `feed-load` pour consulter `metrics.json` et les plans SQL ascendant et descendant. La révision mesurée figure dans le JSON. Les erreurs de lecture font échouer le job. La latence est archivée pendant 14 jours pour comparaison. [Workflow](../../../.github/workflows/feed-load.yml)
 
 ## Préparer une révision
 
-Depuis la racine du clone qui contient le test, ouvrir Bash sur un poste équipé de Docker Compose, Git, mise et OpenSSL. Installer le JDK du client avec `(cd back && mise install)`. Réserver le poste pendant les mesures. Chaque passage utilise une nouvelle base et une autorité TLS propre. Exécuter les trois blocs dans le même shell Bash dédié au passage. Si le moteur nécessite sudo, définir `engine() { sudo docker "$@"; }` à la place de la définition ci-dessous.
+Depuis la racine du clone qui contient le test, ouvrir Bash sur un poste équipé de Docker Compose, Git, mise et OpenSSL. Installer le JDK de la fixture avec `(cd back && mise install)`, puis k6 avec `(cd back/src/test/k6 && mise install)`. Réserver le poste pendant les mesures. Chaque passage utilise une nouvelle base et une autorité TLS propre. Exécuter les trois blocs dans le même shell Bash dédié au passage. Si le moteur nécessite sudo, définir `engine() { sudo docker "$@"; }` à la place de la définition ci-dessous.
 
 ```bash
 set -eu -o pipefail
@@ -20,7 +24,7 @@ export MDD_BENCH_DIR MDD_BENCH_REVISION
 project="mdd-feed-$(basename "$MDD_BENCH_DIR" | tr '[:upper:].' '[:lower:]-')"
 mkdir "$MDD_BENCH_DIR/source" "$MDD_BENCH_DIR/secrets" "$MDD_BENCH_DIR/results"
 git archive "$MDD_BENCH_REVISION" back docker front | tar -x -C "$MDD_BENCH_DIR/source"
-for name in app-password root-password; do
+for name in app-password root-password reader-password; do
   openssl rand -hex -out "$MDD_BENCH_DIR/secrets/$name" 32
 done
 printf 'MDD_MYSQL_SECRETS_DIR=%s\nMDD_API_UID=%s\nMDD_MYSQL_PORT=0\nMDD_HTTPS_PORT=0\nMDD_BENCH_PROJECT=%s\n' \
@@ -28,7 +32,7 @@ printf 'MDD_MYSQL_SECRETS_DIR=%s\nMDD_API_UID=%s\nMDD_MYSQL_PORT=0\nMDD_HTTPS_PO
 compose() (
   unset MDD_BENCH_PROJECT MDD_MYSQL_SECRETS_DIR MDD_API_UID MDD_MYSQL_PORT MDD_HTTPS_PORT
   engine compose -p "$project" --env-file "$MDD_BENCH_DIR/compose.env" \
-    -f "$MDD_BENCH_DIR/source/docker/compose.yaml" -f "$client_root/performance/compose.yaml" "$@"
+    -f "$MDD_BENCH_DIR/source/docker/compose.yaml" -f "$client_root/back/src/test/compose.feed-load.yaml" "$@"
 )
 compose config -q
 for volume in "${project}-mysql" "${project}-web"; do
@@ -52,16 +56,18 @@ Le test crée 20 comptes fictifs, trois thèmes et 10 000 articles. Les dates so
 Chaque lecteur ouvre sa session via l’API et lit la première page une fois dans chaque sens. Après cet échauffement, les 20 lecteurs démarrent ensemble. Pendant 60 secondes chacun alterne les tris ascendant et descendant en boucle fermée, avec une seule requête en vol. Une réponse réussie a le statut 200, les 20 identifiants attendus dans l’ordre et une page suivante. Le test consigne séparément les erreurs HTTP, de transport et de contenu.
 
 ```bash
+(cd "$client_root/back" && mise exec -- sh mvnw -B -Djacoco.skip=true -Dtest=FeedLoadFixtureIT test)
 measure_status=0
-(cd "$client_root/back" && mise exec -- sh mvnw -B -Djacoco.skip=true -Dtest=FeedLoadIT test) || measure_status=$?
+(cd "$client_root/back/src/test/k6" && SSL_CERT_FILE="$MDD_BENCH_DIR/ca.crt" GODEBUG=http2client=0 \
+  mise exec -- k6 run --address='' feed.js) || measure_status=$?
 cat "$MDD_BENCH_DIR/results/metrics.json"
 ```
 
-Les percentiles au rang supérieur portent sur les lectures réussies, de l’envoi jusqu’à la réception du corps complet. Le débit utilise le temps écoulé jusqu’à la fin des requêtes en vol. Le client valide ensuite le JSON. Une erreur de lecture fait échouer cet essai après écriture du rapport. Le test est lancé à la demande. [Client de mesure](../back/src/test/java/com/openclassrooms/mddapi/FeedLoadIT.java)
+Le client k6 mesure en millisecondes le temps entre l’envoi et la réception du corps complet, en HTTP/1.1 comme le client Java historique. La médiane et le p95 k6 portent sur les pages valides. Le débit couvre la période de charge jusqu’à la dernière réponse, échauffement exclu. Le rapport conserve les erreurs HTTP, de transport et de contenu. Une erreur ou l’absence de lecture réussie fait échouer le test. [Scénario k6](k6/feed.js) · [Préparation de la base](java/com/openclassrooms/mddapi/FeedLoadFixtureIT.java)
 
 ## Archiver les plans et comparer
 
-MySQL conserve un exemple du SQL exécuté pour chaque forme de requête. Après la charge, reprendre les deux tris réellement observés dans cette base et exécuter `EXPLAIN ANALYZE` pour chacun. Une sélection ambiguë ou absente fait échouer la commande. Si la requête évolue au point de changer sa forme, vérifier le SQL de la nouvelle révision et adapter le filtre à sa requête de lecture. [Requête du fil](../back/src/main/java/com/openclassrooms/mddapi/publishing/PublishedArticles.java)
+MySQL conserve un exemple du SQL exécuté pour chaque forme de requête. Après la charge, reprendre les deux tris réellement observés dans cette base et exécuter `EXPLAIN ANALYZE` pour chacun. Une sélection ambiguë ou absente fait échouer la commande. Si la requête évolue au point de changer sa forme, vérifier le SQL de la nouvelle révision et adapter le filtre à sa requête de lecture. [Requête du fil](../main/java/com/openclassrooms/mddapi/publishing/PublishedArticles.java)
 
 ```bash
 for order in ASC DESC; do
