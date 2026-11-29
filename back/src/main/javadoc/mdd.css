@@ -1,0 +1,179 @@
+:root {
+    color-scheme: light dark;
+    --body-font-family: Inter, system-ui, sans-serif;
+    --block-font-family: var(--body-font-family);
+    --body-font-size: 16px;
+    --body-text-color: #29243a;
+    --block-text-color: #443e56;
+    --title-color: #271c43;
+    --link-color: #52349b;
+    --link-color-active: #37206b;
+    --navbar-background-color: #382659;
+    --navbar-text-color: #fff;
+    --subnav-background-color: #ebe7f4;
+    --section-background-color: #f6f4fa;
+    --selected-background-color: #d9ccf6;
+    --selected-text-color: #29154c;
+    --selected-link-color: #37206b;
+    --odd-row-color: #f6f4fa;
+    --border-color: #c6bfd2;
+    --search-input-placeholder-color: #61586e;
+    --mdd-focus: #086a78;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --body-background-color: #191620;
+        --body-text-color: #f0ebf7;
+        --block-text-color: #d8d0e1;
+        --title-color: #faf6ff;
+        --link-color: #d3b8ff;
+        --link-color-active: #f1e6ff;
+        --navbar-background-color: #37294a;
+        --subnav-background-color: #352c43;
+        --section-background-color: #241e2e;
+        --detail-background-color: #211b2a;
+        --selected-background-color: #d1b5fa;
+        --selected-text-color: #261337;
+        --even-row-color: #211c29;
+        --odd-row-color: #282231;
+        --border-color: #61566f;
+        --snippet-background-color: #292334;
+        --search-input-background-color: #211b2a;
+        --search-input-text-color: #faf6ff;
+        --search-input-placeholder-color: #bcb1c8;
+        --search-tag-highlight-color: #5e431c;
+        --copy-icon-brightness: 190%;
+        --mdd-focus: #8de2ed;
+    }
+}
+
+.mdd-nav {
+    display: flex;
+    align-items: center;
+    gap: clamp(.75rem, 3vw, 2rem);
+    padding-inline: clamp(.75rem, 3vw, 2rem);
+    border-block-end: 1px solid var(--border-color);
+    background: var(--body-background-color);
+}
+
+.mdd-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+}
+
+.mdd-home {
+    margin-inline-end: auto;
+}
+
+main, footer {
+    box-sizing: border-box;
+    max-width: 78rem;
+    margin-inline: auto;
+    padding: 1rem clamp(.75rem, 3vw, 2rem);
+}
+
+main {
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.title {
+    font-size: clamp(1.6rem, 4vw, 2.35rem);
+    line-height: 1.2;
+}
+
+.mdd-modules {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: .75rem;
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0 1.5rem;
+}
+
+.mdd-modules a {
+    display: block;
+    box-sizing: border-box;
+    height: 100%;
+    padding: 1rem;
+    background: var(--section-background-color);
+    border: 1px solid var(--border-color);
+    border-inline-start: .25rem solid var(--link-color);
+    border-radius: .4rem;
+}
+
+.mdd-modules span {
+    display: block;
+    margin-top: .35rem;
+    color: var(--block-text-color);
+    font-size: .95rem;
+}
+
+.mdd-modules a:hover strong, .mdd-nav a:hover, main a[href]:hover {
+    text-decoration: underline;
+}
+
+:focus-visible {
+    outline: 3px solid var(--mdd-focus);
+    outline-offset: 2px;
+}
+
+.top-nav a:focus-visible, .top-nav button:focus-visible {
+    outline-color: #a5ecf2;
+}
+
+.top-nav a:hover {
+    color: var(--navbar-text-color);
+    text-decoration: underline;
+}
+
+.skip-nav:focus-within {
+    left: .5rem;
+    z-index: 4;
+    padding: .5rem;
+    background: var(--navbar-background-color);
+}
+
+#search-input, #page-search-input {
+    box-sizing: border-box;
+    min-height: 2rem;
+    padding-inline: 1.6rem;
+    background-position: .4rem center;
+    border: 1px solid var(--border-color);
+    border-radius: .35rem;
+    font: inherit;
+}
+
+#reset-button {
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+ul.ui-autocomplete, ul.ui-autocomplete a {
+    color: var(--body-text-color);
+}
+
+@media screen and (max-width: 700px) {
+    .summary-table, .details-table, .type-signature, .member-signature {
+        overflow-x: auto;
+    }
+
+    .two-column-search-results {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #search-input, #page-search-input {
+        max-width: 58vw;
+    }
+
+    .mdd-nav {
+        font-size: .9rem;
+    }
+}
+
+@media print {
+    .mdd-nav { display: none; }
+}

@@ -10,8 +10,14 @@ import org.springframework.http.HttpHeaders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** Vérifie les informations et les privilèges des sondes Actuator avec la configuration par défaut. */
 class HealthProbeTests extends SessionHttpFixture {
 
+    /**
+     * Vérifie que les lectures de disponibilité et de vitalité révèlent uniquement le statut sans créer de session.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void anonymousProbesReturnOnlyStatusWithoutIssuingASession() throws Exception {
         for (String group : List.of("liveness", "readiness")) {
@@ -22,6 +28,11 @@ class HealthProbeTests extends SessionHttpFixture {
         }
     }
 
+    /**
+     * Contrôle le refus d’une écriture sur la sonde de disponibilité avant émission d’un cookie.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void aWriteToAProbeIsDeniedWithoutAllocatingASession() throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/actuator/health/readiness"))
@@ -31,6 +42,11 @@ class HealthProbeTests extends SessionHttpFixture {
         assertThat(response.headers().allValues(HttpHeaders.SET_COOKIE)).isEmpty();
     }
 
+    /**
+     * Vérifie que les autres ressources de gestion restent inaccessibles à un membre authentifié.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void aMemberCannotReadOtherManagementResources() throws Exception {
         var session = authenticate(account());

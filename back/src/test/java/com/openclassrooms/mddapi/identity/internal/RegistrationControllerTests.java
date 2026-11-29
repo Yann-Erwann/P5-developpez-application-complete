@@ -22,7 +22,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/** Isole le quota des inscriptions valides en remplaçant le service qui crée les comptes. */
 class RegistrationControllerTests {
+    /**
+     * Épuise le quota d’une session et vérifie que le service reçoit encore une inscription d’un autre navigateur.
+     *
+     * @throws Exception si la requête MockMvc ne peut pas être exécutée
+     */
     @Test
     void limitsAValidatedSessionBeforeHashingWithoutBlockingAnotherBrowserAtTheSameProxy() throws Exception {
         var service = mock(RegistrationService.class);

@@ -14,14 +14,27 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+/** Expose le fil personnalisé du compte authentifié. */
 @RestController
 class FeedController {
     private final ArticleFeed feed;
 
+    /**
+     * Raccorde la route HTTP au service du fil.
+     * @param feed lecture paginée des publications suivies
+     */
     FeedController(ArticleFeed feed) {
         this.feed = feed;
     }
 
+    /**
+     * Valide les paramètres de navigation avant la lecture du fil.
+     * @param account membre authentifié
+     * @param order ordre chronologique, {@code asc} ou {@code desc}
+     * @param page indice de page à partir de zéro
+     * @param size nombre maximal de résumés à renvoyer
+     * @return page du fil ou erreur 400 pour un tri ou une pagination invalide
+     */
     @GetMapping(path = "/api/feed", produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<?> list(@AuthenticationPrincipal AccountPrincipal account,
             @RequestParam(defaultValue = "desc") String order,
@@ -33,6 +46,10 @@ class FeedController {
                 .body(feed.forAccount(account.accountId(), order.equals("asc"), page, size));
     }
 
+    /**
+     * Construit la réponse commune aux paramètres illisibles ou hors des bornes.
+     * @return problème HTTP 400 avec les valeurs acceptées
+     */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     ResponseEntity<ProblemDetail> invalidPage() {
         return ResponseEntity.badRequest().cacheControl(CacheControl.noStore())

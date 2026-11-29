@@ -14,4 +14,6 @@ Les pages Angular sont organisées par fonctionnalité. Un SignalStore NgRx part
 
 ## Vérification
 
+Les cinq écrans privés délèguent le retour à la connexion à `SessionNavigation`. Ce service marque la session anonyme puis remplace la page dans l’historique. Le profil lui transmet le motif à afficher après un changement de mot de passe. Chaque écran efface ses propres données et le store ne dépend pas du routeur. Les tests du détail et de l’éditeur simulent une réponse `401`. Celui du profil vérifie l’effacement des identifiants et la transmission du motif. [Navigation de session](../front/src/app/session/session-navigation.ts) · [Détail](../front/src/app/pages/articles/article-detail.component.spec.ts) · [Éditeur](../front/src/app/pages/articles/article-editor.component.spec.ts) · [Profil](../front/src/app/pages/profile/profile.component.spec.ts)
+
 Dans le job `Frontend verification`, les tests de la garde simulent une réponse de profil et une réponse `401`. Ils vérifient respectivement la redirection vers le fil et l’accès à la connexion. Les tests du fil exercent le changement d’ordre. [Tests de la garde](../front/src/app/session/returning-session.guard.spec.ts) · [Tests du fil](../front/src/app/pages/feed/feed.component.spec.ts)

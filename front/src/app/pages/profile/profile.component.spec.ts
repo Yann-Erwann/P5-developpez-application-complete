@@ -90,6 +90,8 @@ describe('ProfileComponent', () => {
     expect(request.request.body).toEqual({ newPassword: 'Nouveau3!', currentPassword: 'Ancien66!' });
     request.flush(identity);
     expect(profile.form.controls.newPassword.value).toBe('');
+    expect(profile.state()).toEqual({ status: 'loading' });
+    expect(TestBed.inject(SessionStore).status()).toBe('anonymous');
     expect(navigate).toHaveBeenCalledWith('/login', { replaceUrl: true, info: 'password-changed' });
   });
 

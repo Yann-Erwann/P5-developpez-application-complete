@@ -1,50 +1,54 @@
 package com.openclassrooms.mddapi.publishing;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 
 import com.openclassrooms.mddapi.identity.PublicUsername;
 
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.stereotype.Repository;
+/** Accès en lecture aux résumés des articles publiés, utilisé pour composer le fil. */
+public interface PublishedArticles {
 
-@Repository
-public class PublishedArticles {
+    /**
+     * Thème auquel appartient un article.
+     * @param id identifiant du thème
+     * @param name libellé du catalogue
+     */
+    record Topic(long id, String name) {}
 
-    public record Topic(long id, String name) {}
-    public record Author(long id, String username) {
+    /**
+     * Identité visible par les lecteurs d’un article ou d’un commentaire.
+     * @param id identifiant du compte
+     * @param username nom public affiché, dont les caractères de direction sont neutralisés
+     */
+    record Author(long id, String username) {
+        /**
+         * Prépare le nom public pour son affichage, y compris pour les anciens comptes.
+         * @param id identifiant du compte
+         * @param username nom public enregistré
+         */
         public Author {
             username = PublicUsername.forDisplay(username);
         }
     }
-    public record Summary(long id, String title, String excerpt, Topic topic, Author author, Instant createdAt) {}
 
-    private final JdbcClient jdbc;
+    /**
+     * Article tel qu’il apparaît dans le fil.
+     * @param id identifiant du détail de l’article
+     * @param title titre publié
+     * @param excerpt extrait des 240 premiers caractères du corps, au plus
+     * @param topic thème de publication
+     * @param author auteur affiché
+     * @param createdAt instant de publication
+     */
+    record Summary(long id, String title, String excerpt, Topic topic, Author author, Instant createdAt) {}
 
-    PublishedArticles(JdbcClient jdbc) {
-        this.jdbc = jdbc;
-    }
-
-    public List<Summary> forTopics(List<Long> topicIds, boolean oldestFirst, long offset, int limit) {
-        if (topicIds.isEmpty()) {
-            return List.of();
-        }
-        String sort = oldestFirst ? "a.created_at ASC, a.id ASC" : "a.created_at DESC, a.id DESC";
-        return jdbc.sql("""
-                SELECT a.id, a.title, LEFT(a.body, 240) AS excerpt, a.created_at,
-                       t.id AS topic_id, t.name, u.id AS author_id, u.username
-                FROM mdd_article a
-                JOIN mdd_topic t ON t.id = a.topic_id
-                JOIN mdd_account u ON u.id = a.author_id
-                WHERE a.topic_id IN (:topics)
-                """ + "ORDER BY " + sort + " LIMIT :limit OFFSET :offset")
-                .param("topics", topicIds).param("limit", limit).param("offset", offset)
-                .query((row, index) -> new Summary(row.getLong("id"), row.getString("title"), row.getString("excerpt"),
-                        new Topic(row.getLong("topic_id"), row.getString("name")),
-                        new Author(row.getLong("author_id"), row.getString("username")),
-                        row.getObject("created_at", LocalDateTime.class).toInstant(ZoneOffset.UTC)))
-                .list();
-    }
+    /**
+     * Lit les articles des thèmes indiqués, triés par date puis par identifiant dans le même sens.
+     * @param topicIds identifiants des thèmes à inclure
+     * @param oldestFirst vrai pour commencer par les plus anciens
+     * @param offset nombre d’articles à ignorer, positif ou nul
+     * @param limit nombre maximal de résumés à lire
+     * @return résumés dans l’ordre demandé, ou liste vide si aucun thème ou article ne correspond
+     */
+    List<Summary> forTopics(List<Long> topicIds, boolean oldestFirst, long offset, int limit);
 }

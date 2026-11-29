@@ -11,9 +11,15 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** Exerce la publication et la discussion entre membres sur des articles stockés dans MySQL. */
 class ArticleApiTests extends SessionHttpFixture {
     private long topicId;
 
+    /**
+     * Publie au nom du membre connecté puis contrôle les données visibles par un autre membre et l’ordre des commentaires.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void publishesWithSessionAuthorAndServerDateAndReadsTheWholeArticle() throws Exception {
         var writer = account();
@@ -55,6 +61,11 @@ class ArticleApiTests extends SessionHttpFixture {
         assertProblem(call("GET", location, null, null, null), 401);
     }
 
+    /**
+     * Vérifie les refus de publication et contrôle en base qu’aucun article invalide n’a été créé.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void rejectsInvalidPublicationsAndMissingResources() throws Exception {
         var session = authenticate(account());
@@ -78,6 +89,11 @@ class ArticleApiTests extends SessionHttpFixture {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM mdd_article WHERE topic_id = ?", Integer.class, topicId)).isZero();
     }
 
+    /**
+     * Ajoute deux commentaires pour vérifier l’attribution de l’auteur, la date du serveur et le rattachement à l’article.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void savesCommentsFromTwoMembersOnTheSelectedArticleWithTheServerDate() throws Exception {
         var writer = account();
@@ -109,6 +125,11 @@ class ArticleApiTests extends SessionHttpFixture {
         assertThat(json.readTree(call("GET", second, b.cookie(), null, null).body()).required("comments")).isEmpty();
     }
 
+    /**
+     * Vérifie que les refus liés à la session, au jeton ou au contenu laissent la discussion vide.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void rejectsAnonymousUnprotectedNestedAndMalformedCommentsWithoutInsertingRows() throws Exception {
         var a = authenticate(account());
@@ -131,6 +152,11 @@ class ArticleApiTests extends SessionHttpFixture {
         assertThat(json.readTree(call("GET", article, a.cookie(), null, null).body()).required("comments")).isEmpty();
     }
 
+    /**
+     * Vérifie le curseur pour des commentaires simultanés et la concurrence sur la dernière place du quota.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void limitsCommentWritesAndPagesAnExistingDiscussionWithTiedDates() throws Exception {
         var author = account();
@@ -183,6 +209,7 @@ class ArticleApiTests extends SessionHttpFixture {
         topicId = insertTopic("Test", "Test");
     }
 
+    /** Supprime les commentaires et articles du thème de recette avant de retirer ce thème. */
     @AfterEach
     void removePublications() {
         jdbc.update("DELETE c FROM mdd_comment c JOIN mdd_article a ON c.article_id = a.id WHERE a.topic_id = ?", topicId);

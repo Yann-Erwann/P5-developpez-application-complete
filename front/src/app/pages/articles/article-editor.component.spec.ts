@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { SessionStore } from '../../session/session.store';
 import { ArticleEditorComponent } from './article-editor.component';
 
 describe('ArticleEditorComponent', () => {
@@ -19,6 +20,18 @@ describe('ArticleEditorComponent', () => {
   });
 
   afterEach(() => http.verify());
+
+  it('returns to login when the session expires while publishing', () => {
+    http.expectOne('/api/topics').flush([topic]);
+    const editor = fixture.componentInstance;
+    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    editor.form.setValue({ topicId: topic.id, title: 'Titre', body: 'Texte' });
+    editor.submit();
+    http.expectOne('/api/csrf').flush({ token: 'unit' });
+    http.expectOne('/api/articles').flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(TestBed.inject(SessionStore).status()).toBe('anonymous');
+    expect(navigate).toHaveBeenCalledOnceWith('/login', { replaceUrl: true });
+  });
 
   it('rejects blank and oversized text and submits only the three permitted fields once', () => {
     http.expectOne('/api/topics').flush([topic]);

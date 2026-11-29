@@ -106,6 +106,53 @@
 	<build>
 		<plugins>
 			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-javadoc-plugin</artifactId>
+				<configuration>
+					<show>package</show>
+					<doclint>all</doclint>
+					<failOnWarnings>true</failOnWarnings>
+					<detectJavaApiLink>false</detectJavaApiLink>
+					<locale>fr</locale>
+					<forceRootLocale>false</forceRootLocale>
+					<windowtitle>Documentation Java · Monde de Dév</windowtitle>
+					<doctitle>Documentation Java de MDD</doctitle>
+					<testWindowtitle>Tests Java · Monde de Dév</testWindowtitle>
+					<testDoctitle>Tests Java de MDD</testDoctitle>
+					<testJavadocDirectory>${project.basedir}/src/main/javadoc</testJavadocDirectory>
+					<docfilessubdirs>true</docfilessubdirs>
+					<top><![CDATA[<nav class="mdd-nav" aria-label="Documentation MDD">
+						<a class="mdd-home" href="{@docRoot}/index.html">Monde de Dév</a>
+						<a href="{@docRoot}/allclasses-index.html">Types Java</a>
+						<a href="{@docRoot}/search.html">Rechercher</a>
+					</nav>]]></top>
+					<bottom><![CDATA[<a href="{@docRoot}/index.html">Accueil de la documentation MDD</a>]]></bottom>
+					<addStylesheets>
+						<addStylesheet>mdd.css</addStylesheet>
+					</addStylesheets>
+				</configuration>
+				<executions>
+					<execution>
+						<id>verify-javadoc</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>javadoc-no-fork</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>verify-test-javadoc</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>test-javadoc-no-fork</goal>
+						</goals>
+						<configuration>
+							<!-- JUnit constructs its test classes through implicit constructors. -->
+							<doclint>all,-missing</doclint>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>

@@ -15,7 +15,13 @@ import org.springframework.mock.web.MockHttpSession;
 import static org.mockito.Mockito.mock;
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** Contrôle la durée absolue de la session avec une horloge fixe aux bornes de validité. */
 class SessionLifetimeTests {
+    /**
+     * Compare deux accès situés de part et d’autre de la date limite absolue fixée à la connexion.
+     *
+     * @throws Exception si le filtre échoue pendant un accès à la session simulée
+     */
     @Test
     void expiresAtTheOriginalLoginDeadlineEvenAfterRecentActivity() throws Exception {
         var loginTime = Instant.parse("2026-11-27T12:00:00Z");

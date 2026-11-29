@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { PrivateNavigationComponent } from '../../navigation/private-navigation.component';
+import { SessionNavigation } from '../../session/session-navigation';
 import { SessionStore } from '../../session/session.store';
 import { Topic, TopicsApi } from '../topics/topics.api';
 import { publicationText } from './publication-text.validator';
@@ -19,6 +20,7 @@ export class ArticleEditorComponent implements OnInit {
   private readonly topicsApi = inject(TopicsApi);
   private readonly articles = inject(ArticlesApi);
   private readonly session = inject(SessionStore);
+  private readonly sessionNavigation = inject(SessionNavigation);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   readonly topics = signal<Topic[]>([]);
@@ -73,7 +75,6 @@ export class ArticleEditorComponent implements OnInit {
   }
 
   showLogin(): void {
-    this.session.setStatus('anonymous');
-    void this.router.navigateByUrl('/login', { replaceUrl: true });
+    this.sessionNavigation.redirectToLogin();
   }
 }
