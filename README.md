@@ -6,6 +6,8 @@ Les valeurs et styles partagés par l'interface sont décrits dans les [fondatio
 
 Le registre des décisions d’architecture explique les choix du MVP, les options examinées et les tests qui permettent de les vérifier. [Consulter les ADR](adr/README.md)
 
+La Javadoc permet d’explorer les modules du backend et de rechercher une classe ou une méthode. [Ouvrir la Javadoc MDD](https://yann-erwann.github.io/P5-developpez-application-complete/) · [Rechercher dans l’API Java](https://yann-erwann.github.io/P5-developpez-application-complete/search.html)
+
 ## Démarrer le parcours
 
 Pour l’exploitation du MVP sur VM, le [guide de supervision continue](docker/monitoring/README.md) décrit la collecte Docker, MySQL, Spring et Caddy, les sondes hors de la VM et le raccordement des alertes.
@@ -211,6 +213,8 @@ mise exec -- sh mvnw -B clean verify
 La phase `verify` génère la Javadoc de l’application dans `back/target/reports/apidocs/index.html` et celle des tests dans `back/target/reports/testapidocs/index.html`. Le contrôle de l’application couvre les types et membres de visibilité publique, protégée ou de package. Une balise de paramètre manquante ou un lien Javadoc invalide fait échouer le build. Les méthodes privées sont documentées dans le code source. Pour les tests, les commentaires absents sont tolérés, notamment sur les constructeurs implicites de JUnit.
 
 Pour régénérer uniquement la documentation de l’application depuis `back/`, exécuter `mise exec -- sh mvnw -B javadoc:javadoc`. Les contrats Angular sont documentés en TSDoc dans les sources TypeScript. [Décision d’architecture](adr/0001-monolithe-modulaire.md)
+
+GitHub Pages sert la racine de la branche `gh-pages`. Pour publier une nouvelle version, exécuter `mise exec -- sh mvnw -B clean javadoc:javadoc` depuis `back/`. Dans un clone séparé de `gh-pages`, remplacer le contenu du site par celui de `back/target/reports/apidocs/`, conserver `.nojekyll`, puis committer et pousser. Le déploiement est terminé lorsque le workflow Pages réussit et que la recherche publique retrouve une classe de la version publiée. [Branche de publication](https://github.com/Yann-Erwann/P5-developpez-application-complete/tree/gh-pages)
 
 Les tests HTTP valident chaque réponse reçue de Spring contre [le contrat OpenAPI](back/openapi.yaml), y compris les réponses de Spring Security. Ils vérifient la méthode et le chemin, le statut, le type de contenu, les en-têtes décrits et le schéma du corps. Les cas d’erreur et les réponses vides passent par le même contrôle.
 
