@@ -22,13 +22,14 @@ class FeedLoadFixtureIT {
         assertThat(mysqlPort).isBetween(1, 65535);
         String password = Files.readString(directory.resolve("secrets/reader-password")).strip();
         assertThat(password).isNotBlank();
-        String version = seedDatabase(mysqlPort, password);
-        var metadata = Map.of("mysql", version, "java", Runtime.version().toString(), "clients", READERS,
+        var database = seedDatabase(mysqlPort, password);
+        var metadata = Map.of("mysql", database.version(), "mysqlMaxConnections", database.maxConnections(),
+                "java", Runtime.version().toString(), "clients", READERS,
                 "articles", 10_000, "availableProcessors", Runtime.getRuntime().availableProcessors());
         new ObjectMapper().writeValue(directory.resolve("fixture.json").toFile(), metadata);
     }
 
-    private String seedDatabase(int mysqlPort, String password) throws Exception {
+    private DatabaseMetadata seedDatabase(int mysqlPort, String password) throws Exception {
         String url = "jdbc:mysql://127.0.0.1:" + mysqlPort + "/mdd_feed_test?sslMode=REQUIRED";
         String credential = Files.readString(directory.resolve("secrets/app-password")).strip();
         try (var connection = DriverManager.getConnection(url, "mdd", credential);
@@ -67,7 +68,12 @@ class FeedLoadFixtureIT {
             assertThat(articles).isEqualTo(10_000);
             connection.commit();
             sql.execute("ANALYZE TABLE mdd_account, mdd_topic, mdd_subscription, mdd_article");
-            return connection.getMetaData().getDatabaseProductVersion();
+            try (var limits = sql.executeQuery("SELECT @@GLOBAL.max_connections")) {
+                limits.next();
+                return new DatabaseMetadata(connection.getMetaData().getDatabaseProductVersion(), limits.getInt(1));
+            }
         }
     }
+
+    private record DatabaseMetadata(String version, int maxConnections) { }
 }
