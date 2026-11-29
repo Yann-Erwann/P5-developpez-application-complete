@@ -92,13 +92,20 @@ class ArticleRepository implements PublishedArticles {
         return query.query(ArticleRepository::comment).list();
     }
 
-    boolean canPostComment(long authorId) {
-        // Serialize writers for this member before counting committed comments in the current minute.
+    /**
+     * Verrouille la ligne du membre puis vérifie s’il a publié au moins {@code maximum}
+     * commentaires sur les soixante dernières secondes. Le verrou sérialise les ajouts
+     * concurrents du même membre jusqu’à la fin de la transaction.
+     * @param authorId identifiant du membre qui demande à commenter
+     * @param maximum nombre positif de commentaires autorisés dans la fenêtre
+     * @return vrai si le membre a déjà atteint le seuil
+     */
+    boolean hasReachedMinuteQuota(long authorId, int maximum) {
         jdbc.sql("SELECT id FROM mdd_account WHERE id = ? FOR UPDATE").param(authorId).query(Long.class).single();
-        return !jdbc.sql("""
-                SELECT EXISTS(SELECT 1 FROM mdd_comment WHERE author_id = ?
-                    AND created_at > UTC_TIMESTAMP(6) - INTERVAL 1 MINUTE LIMIT 1 OFFSET 9)
-                """).param(authorId).query(Boolean.class).single();
+        return jdbc.sql("""
+                SELECT EXISTS(SELECT 1 FROM mdd_comment WHERE author_id = :author
+                    AND created_at > UTC_TIMESTAMP(6) - INTERVAL 1 MINUTE LIMIT 1 OFFSET :offset)
+                """).param("author", authorId).param("offset", maximum - 1).query(Boolean.class).single();
     }
 
     Optional<ArticleDetail.Comment> addComment(long articleId, long authorId, String body) {
