@@ -38,6 +38,16 @@ jobs:
           echo "MDD_API_UID=$(id -u)" >> "$GITHUB_ENV"
       - name: Build and start the complete application
         run: docker compose -f docker/compose.yaml up -d --build --wait --wait-timeout 240
+      - name: Validate monitoring rules and the instrumented web configuration
+        run: |
+          docker run --rm --network none --entrypoint /bin/promtool \
+            -v "$PWD/docker/monitoring/server:/etc/mdd:ro" -w /etc/mdd \
+            prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06 \
+            test rules rules-test.yml
+          web_image=$(docker compose -f docker/compose.yaml images -q web)
+          docker run --rm --network none \
+            -v "$PWD/docker/monitoring/agent/caddy:/etc/caddy/monitoring:ro" \
+            "$web_image" caddy validate --config /etc/caddy/Caddyfile
       - name: Verify HTTPS and direct navigation
         run: |
           docker compose -f docker/compose.yaml exec -T web cat /data/caddy/pki/authorities/local/root.crt > "$RUNNER_TEMP/mdd-ca.crt"
