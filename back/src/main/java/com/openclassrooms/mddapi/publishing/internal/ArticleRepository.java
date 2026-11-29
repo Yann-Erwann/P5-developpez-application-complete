@@ -9,23 +9,49 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 
-import com.openclassrooms.mddapi.publishing.PublishedArticles.Author;
-import com.openclassrooms.mddapi.publishing.PublishedArticles.Topic;
+import com.openclassrooms.mddapi.publishing.PublishedArticles;
 import org.springframework.dao.DataRetrievalFailureException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
 
+/** Accès SQL aux articles, à leurs résumés pour le fil et aux commentaires associés. */
 @Repository
-class ArticleRepository {
+class ArticleRepository implements PublishedArticles {
     private static final String SELECT_COMMENT = """
             SELECT c.id, c.body, c.created_at, c.author_id, u.username
             FROM mdd_comment c JOIN mdd_account u ON u.id = c.author_id
             """;
     private final JdbcClient jdbc;
 
+    /**
+     * Raccorde le stockage au client SQL transactionnel.
+     * @param jdbc client de la base MDD
+     */
     ArticleRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public List<Summary> forTopics(List<Long> topicIds, boolean oldestFirst, long offset, int limit) {
+        if (topicIds.isEmpty()) {
+            return List.of();
+        }
+        String sort = oldestFirst ? "a.created_at ASC, a.id ASC" : "a.created_at DESC, a.id DESC";
+        return jdbc.sql("""
+                SELECT a.id, a.title, LEFT(a.body, 240) AS excerpt, a.created_at,
+                       t.id AS topic_id, t.name, u.id AS author_id, u.username
+                FROM mdd_article a
+                JOIN mdd_topic t ON t.id = a.topic_id
+                JOIN mdd_account u ON u.id = a.author_id
+                WHERE a.topic_id IN (:topics)
+                """ + "ORDER BY " + sort + " LIMIT :limit OFFSET :offset")
+                .param("topics", topicIds).param("limit", limit).param("offset", offset)
+                .query((row, index) -> new Summary(row.getLong("id"), row.getString("title"), row.getString("excerpt"),
+                        new Topic(row.getLong("topic_id"), row.getString("name")),
+                        author(row), date(row)))
+                .list();
     }
 
     OptionalLong publish(long authorId, ArticleDraft draft) {
