@@ -10,12 +10,52 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+/** Accès SQL aux comptes et à l’espace d’unicité partagé par les noms publics et les courriels. */
 @Repository
 class AccountRepository {
     private final JdbcClient jdbc;
 
+    /**
+     * Utilise le client JDBC de la source de données MDD.
+     * @param jdbc client participant aux transactions Spring
+     */
     AccountRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    /**
+     * Recherche un compte par nom public ou courriel et écarte les correspondances ambiguës.
+     * @param identifier identifiant présenté pour la connexion
+     * @return données d’authentification si un seul compte correspond
+     */
+    Optional<LoginCredentials> findLoginCredentials(String identifier) {
+        var matches = jdbc.sql("""
+                SELECT id, password_hash, credential_version FROM mdd_account
+                WHERE username = :identifier OR email = :identifier
+                LIMIT 2
+                """)
+                .param("identifier", identifier)
+                .query((row, number) -> new LoginCredentials(row.getLong("id"), row.getString("password_hash"),
+                        row.getLong("credential_version")))
+                .list();
+        return matches.size() == 1 ? Optional.of(matches.getFirst()) : Optional.empty();
+    }
+
+    /**
+     * Données transitoires utilisées pour vérifier un mot de passe lors de la connexion.
+     * @param id identifiant du compte
+     * @param passwordHash empreinte à comparer au mot de passe présenté
+     * @param version version à enregistrer dans la session du membre
+     */
+    record LoginCredentials(long id, String passwordHash, long version) {
+        /**
+         * Omet l’empreinte du mot de passe dans la représentation textuelle.
+         * @return libellé fixe expurgé
+         */
+        @Override
+        public String toString() {
+            return "LoginCredentials[redacted]";
+        }
     }
 
     Optional<AccountProfile> findProfile(long accountId) {
