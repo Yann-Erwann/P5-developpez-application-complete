@@ -14,6 +14,7 @@ Ces fiches expliquent les choix qui engagent plusieurs parties de l’applicatio
 | [0008](0008-controles-de-fusion.md) | Exiger le parcours d’inscription et de connexion avant fusion | Appliquée au MVP |
 | [0009](0009-sondes-de-sante.md) | Retirer l’API du trafic pendant une panne MySQL | Appliquée au MVP |
 | [0010](0010-observation-banc-fil.md) | Observer le banc du fil avec Prometheus et Grafana | Appliquée au banc |
+| [0011](0011-supervision-continue.md) | Superviser MDD depuis un hôte indépendant | Disponible pour le déploiement |
 
 ## Faire évoluer le registre
 
