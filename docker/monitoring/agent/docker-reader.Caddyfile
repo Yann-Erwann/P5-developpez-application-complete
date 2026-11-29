@@ -1,0 +1,16 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:2375 {
+	@read {
+		method GET HEAD
+		path_regexp docker ^(/v[0-9]+\.[0-9]+)?/(_ping|version|info|networks|containers/json|containers/[a-f0-9]+/(json|stats|logs))$
+	}
+	handle @read {
+		reverse_proxy unix//run/engine.sock
+	}
+	respond 403
+}

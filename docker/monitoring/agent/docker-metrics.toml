@@ -1,0 +1,25 @@
+[agent]
+  interval = "15s"
+  flush_interval = "5s"
+  omit_hostname = true
+
+[[inputs.docker]]
+  endpoint = "tcp://docker-reader:2375"
+  timeout = "8s"
+  container_name_include = ["${MDD_COMPOSE_PROJECT}-api-*", "${MDD_COMPOSE_PROJECT}-web-*", "${MDD_COMPOSE_PROJECT}-mysql-*"]
+  container_state_include = ["running", "restarting", "paused", "exited", "dead"]
+  docker_label_include = ["com.docker.compose.service", "com.docker.compose.project"]
+  perdevice_include = []
+  total_include = ["cpu"]
+  namepass = ["docker_container_cpu", "docker_container_mem", "docker_container_status", "docker_container_health"]
+  taginclude = ["com.docker.compose.service", "container_name", "container_status", "health_status"]
+  fieldinclude = ["usage_percent", "usage", "started_at", "restart_count", "failing_streak", "health_status", "exitcode"]
+
+[[inputs.disk]]
+  mount_points = ["/monitor/mysql-volume"]
+  fieldinclude = ["free", "total"]
+
+[[outputs.prometheus_client]]
+  listen = ":9273"
+  expiration_interval = "45s"
+  collectors_exclude = ["gocollector", "process"]

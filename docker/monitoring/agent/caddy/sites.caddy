@@ -1,0 +1,6 @@
+http://:9180 {
+	route {
+		metrics /metrics
+		respond 404
+	}
+}

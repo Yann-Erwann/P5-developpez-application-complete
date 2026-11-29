@@ -1,0 +1,27 @@
+log {
+	output stdout
+	format filter {
+		wrap json
+		fields {
+			request delete
+			resp_headers delete
+			user_id delete
+		}
+	}
+}
+
+@login_attempt {
+	method POST
+	path /api/session
+}
+@registration_attempt {
+	method POST
+	path /api/users
+}
+@csrf_request {
+	method GET
+	path /api/csrf
+}
+log_append @login_attempt mdd_operation login
+log_append @registration_attempt mdd_operation registration
+log_append @csrf_request mdd_operation csrf
