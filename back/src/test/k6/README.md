@@ -10,29 +10,38 @@ Le workflow **Feed load** démarre sur les PR et les changements de `main` qui t
 
 ## Préparer une révision
 
-Depuis la racine du clone qui contient le test, ouvrir Bash sur un poste équipé de Docker Compose, Git, mise et OpenSSL. Installer le JDK de la fixture avec `(cd back && mise install)`, puis k6 avec `(cd back/src/test/k6 && mise install)`. Réserver le poste pendant les mesures. Chaque passage utilise une nouvelle base et une autorité TLS propre. Exécuter les trois blocs dans le même shell Bash dédié au passage. Si le moteur nécessite sudo, définir `engine() { sudo docker "$@"; }` à la place de la définition ci-dessous.
+Depuis la racine du clone qui contient le test, ouvrir Bash sur un poste équipé de Docker Compose, Git, mise et OpenSSL. Installer le JDK de la fixture avec `(cd back && mise install)`, puis k6 avec `(cd back/src/test/k6 && mise install)`. Réserver le poste pendant les mesures. Chaque passage utilise une nouvelle base et une autorité TLS propre. Exécuter les commandes dans le même shell Bash dédié au passage. Si le moteur nécessite sudo, remplacer `engine_command=(docker)` par `engine_command=(sudo docker)`.
+
+Pour afficher Spring et Hikari dans Grafana, exécuter `export MDD_BENCH_OBSERVE=1` dans ce shell avant le bloc suivant. Démarrer un seul banc observé à la fois sur ce réseau. La révision testée doit inclure l’endpoint Prometheus.
 
 ```bash
 set -eu -o pipefail
 umask 077
-engine() { docker "$@"; }
+engine_command=(docker)
+engine() { "${engine_command[@]}" "$@"; }
 client_root=$(git rev-parse --show-toplevel)
-revision=a19666b
+revision=HEAD
 MDD_BENCH_DIR=$(mktemp -d "${TMPDIR:-/tmp}/mdd-feed.XXXXXXXX")
 MDD_BENCH_REVISION=$(git rev-parse --verify "$revision^{commit}")
 export MDD_BENCH_DIR MDD_BENCH_REVISION
 project="mdd-feed-$(basename "$MDD_BENCH_DIR" | tr '[:upper:].' '[:lower:]-')"
+testid="$(date -u +%Y%m%dT%H%M%SZ)-${MDD_BENCH_REVISION:0:12}-${project##*-}"
 mkdir "$MDD_BENCH_DIR/source" "$MDD_BENCH_DIR/secrets" "$MDD_BENCH_DIR/results"
 git archive "$MDD_BENCH_REVISION" back docker front | tar -x -C "$MDD_BENCH_DIR/source"
 for name in app-password root-password reader-password; do
   openssl rand -hex -out "$MDD_BENCH_DIR/secrets/$name" 32
 done
-printf 'MDD_MYSQL_SECRETS_DIR=%s\nMDD_API_UID=%s\nMDD_MYSQL_PORT=0\nMDD_HTTPS_PORT=0\nMDD_BENCH_PROJECT=%s\n' \
-  "$MDD_BENCH_DIR/secrets" "$(id -u)" "$project" > "$MDD_BENCH_DIR/compose.env"
+printf 'MDD_MYSQL_SECRETS_DIR=%s\nMDD_API_UID=%s\nMDD_MYSQL_PORT=0\nMDD_HTTPS_PORT=0\nMDD_BENCH_PROJECT=%s\nMDD_BENCH_TEST_ID=%s\n' \
+  "$MDD_BENCH_DIR/secrets" "$(id -u)" "$project" "$testid" > "$MDD_BENCH_DIR/compose.env"
+bench_files=(-f "$MDD_BENCH_DIR/source/docker/compose.yaml" -f "$client_root/back/src/test/k6/compose.yaml")
+if [ "${MDD_BENCH_OBSERVE:-0}" = 1 ]; then
+  engine compose -f "$client_root/back/src/test/k6/observability/compose.yaml" up -d --wait
+  bench_files+=(-f "$client_root/back/src/test/k6/compose.observability.yaml")
+fi
 compose() (
-  unset MDD_BENCH_PROJECT MDD_MYSQL_SECRETS_DIR MDD_API_UID MDD_MYSQL_PORT MDD_HTTPS_PORT
+  unset MDD_BENCH_PROJECT MDD_MYSQL_SECRETS_DIR MDD_API_UID MDD_MYSQL_PORT MDD_HTTPS_PORT MDD_BENCH_TEST_ID
   engine compose -p "$project" --env-file "$MDD_BENCH_DIR/compose.env" \
-    -f "$MDD_BENCH_DIR/source/docker/compose.yaml" -f "$client_root/back/src/test/k6/compose.yaml" "$@"
+    "${bench_files[@]}" "$@"
 )
 compose config -q
 for volume in "${project}-mysql" "${project}-web"; do
@@ -41,7 +50,7 @@ for volume in "${project}-mysql" "${project}-web"; do
     exit 1
   fi
 done
-trap 'compose down' EXIT
+trap 'if [ -n "${collector_pid:-}" ]; then touch "$MDD_BENCH_DIR/collect.stop"; wait "$collector_pid" || :; fi; compose down' EXIT
 compose up -d --build --wait --wait-timeout 240
 compose exec -T web cat /data/caddy/pki/authorities/local/root.crt > "$MDD_BENCH_DIR/ca.crt"
 MDD_BENCH_MYSQL_PORT=$(compose port mysql 3306 | cut -d: -f2)
@@ -53,7 +62,7 @@ export MDD_BENCH_MYSQL_PORT MDD_BENCH_HTTPS_PORT
 
 Le test crée 20 comptes fictifs, trois thèmes et 10 000 articles. Les dates sont espacées d’une seconde depuis le 1ᵉʳ janvier 2026. Les thèmes et les auteurs alternent par identifiant. Chaque compte suit les thèmes 1 et 2, soit 6 667 articles visibles. Les mots de passe sont propres au passage.
 
-Chaque lecteur ouvre sa session via l’API et lit la première page une fois dans chaque sens. Après cet échauffement, les 20 lecteurs démarrent ensemble. Pendant 60 secondes chacun alterne les tris ascendant et descendant en boucle fermée, avec une seule requête en vol. Une réponse réussie a le statut 200, les 20 identifiants attendus dans l’ordre et une page suivante. Le test consigne séparément les erreurs HTTP, de transport et de contenu.
+Chaque lecteur ouvre sa session via l’API et lit la première page une fois dans chaque sens. Après cet échauffement, les 20 lecteurs démarrent ensemble. Pendant 60 secondes chacun alterne les tris ascendant et descendant en boucle fermée, avec une seule requête en vol. Pour chaque lecture, le `check` k6 vérifie le statut 200, les 20 identifiants attendus dans l’ordre et la présence d’une page suivante. Le test consigne séparément les erreurs HTTP, de transport et de contenu.
 
 ```bash
 (cd "$client_root/back" && mise exec -- sh mvnw -B -Djacoco.skip=true -Dtest=FeedLoadFixtureIT test)
@@ -64,6 +73,253 @@ cat "$MDD_BENCH_DIR/results/metrics.json"
 ```
 
 Le client k6 mesure en millisecondes le temps entre l’envoi et la réception du corps complet, en HTTP/1.1 comme le client Java historique. La médiane et le p95 k6 portent sur les pages valides. Le débit couvre la période de charge jusqu’à la dernière réponse, échauffement exclu. Le rapport conserve les erreurs HTTP, de transport et de contenu. Une erreur ou l’absence de lecture réussie fait échouer le test. [Scénario k6](feed.js) · [Préparation de la base](../java/com/openclassrooms/mddapi/k6/FeedLoadFixtureIT.java)
+
+## Afficher les mesures dans Grafana
+
+Depuis la racine du dépôt, démarrer la pile d’observation avant de lancer k6. Si Docker exige sudo, utiliser `sudo docker compose`. Les deux ports sont publiés sur la boucle locale. Grafana s’ouvre en lecture seule sans compte.
+
+```bash
+docker compose -f back/src/test/k6/observability/compose.yaml up -d --wait
+```
+
+Dans le shell du passage, après avoir préparé la base avec Maven, remplacer le lancement k6 du bloc précédent par celui-ci. Pour inclure le CPU et MySQL, lancer d’abord la [collecte de diagnostic](#collecter-le-cpu-et-les-requêtes-sql-du-banc). En mode VU constants, lancer aussi le [bloc Playwright](#mesurer-le-clic-de-tri-pendant-la-charge) pour mesurer le navigateur. La sortie OpenTelemetry envoie les échantillons en HTTP directement à Prometheus pendant le test. k6 produit toujours `results/metrics.json` avec ses seuils habituels et publie les mêmes valeurs de synthèse à la fin. [Sortie OpenTelemetry de k6](https://grafana.com/docs/k6/latest/results-output/real-time/opentelemetry/) · [Récepteur OpenTelemetry de Prometheus](https://prometheus.io/docs/guides/opentelemetry/)
+
+Le mode habituel utilise des VU constants. Pour un essai de capacité à 200 puis 280 itérations/s, définir `export MDD_BENCH_RATES=200,280` et `export MDD_BENCH_STAGE_SECONDS=120`. Après l’échauffement, chaque palier dure deux minutes et comprend 115 s de mesure stable. La durée minimale configurable d’un palier est de 25 s. Ajuster les débits demandés et le nombre de VU au poste. Une itération lance une lecture. En mode débit imposé, k6 préalloue autant de VU que le plafond, selon le nombre de lecteurs de la fixture.
+
+Pour reproduire le passage à 60 VU, préparer la base avec `READERS = 60` dans une copie de travail isolée de la fixture, puis lancer k6 avec le `fixture.json` correspondant. Chaque lecteur ouvre une session pendant l’échauffement.
+
+Pour qualifier un palier, renseigner `MDD_BENCH_MIN_RPS`, `MDD_BENCH_MAX_P95_MS`, `MDD_BENCH_MAX_ERRORS_PCT` et, avec un débit imposé, `MDD_BENCH_MAX_DROPPED_PCT`. Le verdict applique ces objectifs à la fenêtre stable. Les seuils de tableau laissent le statut k6 à ses seuils habituels. Répéter un passage à objectifs constants pour qualifier un débit soutenable.
+
+```bash
+printf 'Exécution Grafana : %s\n' "$testid"
+measure_status=0
+(cd "$client_root/back/src/test/k6" && SSL_CERT_FILE="$MDD_BENCH_DIR/ca.crt" GODEBUG=http2client=0 \
+  MDD_BENCH_TEST_ID="$testid" \
+  MDD_BENCH_INSTANCE="$project" \
+  K6_OTEL_EXPORTER_PROTOCOL=http/protobuf K6_OTEL_HTTP_EXPORTER_INSECURE=true \
+  K6_OTEL_HTTP_EXPORTER_ENDPOINT="127.0.0.1:${MDD_K6_PROMETHEUS_PORT:-9090}" \
+  K6_OTEL_HTTP_EXPORTER_URL_PATH=/api/v1/otlp/v1/metrics K6_OTEL_EXPORT_INTERVAL=5s \
+  K6_OTEL_SERVICE_NAME=k6 K6_OTEL_METRIC_PREFIX=k6_ \
+  OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION=base2_exponential_bucket_histogram \
+  mise exec -- k6 run --address='' --out opentelemetry --tag "testid=$testid" feed.js) || measure_status=$?
+if [ -n "${browser_pid:-}" ]; then wait "$browser_pid" || measure_status=1; fi
+if [ -n "${collector_pid:-}" ]; then touch "$MDD_BENCH_DIR/collect.stop"; wait "$collector_pid" || measure_status=1; fi
+cat "$MDD_BENCH_DIR/results/metrics.json"
+```
+
+Ouvrir le [tableau Grafana](http://127.0.0.1:3000/d/mdd-k6-feed) et sélectionner l’identifiant sous **Exécution k6**. Choisir une période qui couvre le test et sa fin pour voir le résumé. Il reprend la révision Git, le nombre de lectures valides, leur débit moyen, leur p95 calculé par k6 sur le passage complet et les trois types d’erreurs du JSON.
+
+Le graphe **Lectures/s et consigne** compare les débits validés et lancés sur des fenêtres de 20 s. En mode débit imposé, il affiche la consigne brute de chaque palier et les itérations non lancées par seconde sur la même fenêtre. Un écart temporaire entre lancées et validées peut venir de lectures dont la réponse arrive plus tard.
+
+À côté des erreurs, les panneaux montrent les VU actifs, les VU libres estimés et le plafond. Le profil distingue la préallocation, le plafond et le pic d’activité échantillonné. Les deux panneaux par palier affichent le compteur natif `dropped_iterations` et la durée moyenne de l’itération complète pour le scénario. Cette durée comprend la lecture et sa validation. À 280 itérations/s avec un plafond de 60 VU, le budget de durée moyenne est d’environ 214 ms par itération pour tenir ce rythme. [Exécuteur à débit imposé](https://grafana.com/docs/k6/latest/using-k6/scenarios/executors/constant-arrival-rate/) · [Métriques intégrées de k6](https://grafana.com/docs/k6/latest/using-k6/metrics/reference/)
+
+Les courbes de latence utilisent des fenêtres glissantes de 20 secondes. Les séries **p95 asc** et **p95 desc** distinguent les ordres de tri à partir du tag `order`. Le panneau Spring aligne le p95 des lectures k6 valides et celui des réponses HTTP 200 de `GET /api/feed`. Le volume Spring inclut aussi l’échauffement et les requêtes du navigateur. Les deux panneaux Hikari montrent les connexions actives et la capacité du pool, puis le nombre de demandes en attente. La collecte prend un échantillon toutes les cinq secondes.
+
+Les repères marquent la fin de l’échauffement, le début des paliers et de leurs fenêtres stables, puis l’arrêt des nouvelles lectures. Le tableau suit les itérations prévues, démarrées et valides sur la fenêtre stable. Les réponses arrivées après cette fenêtre sont indiquées à part. Le p95 de palier vient directement des lectures valides terminées dans cette fenêtre. L’estimation des créneaux non lancés sur la fenêtre stable se lit à côté des volumes. Le compteur natif du panneau au-dessus couvre le palier complet.
+
+Le panneau **MySQL · plafond serveur** affiche la valeur de `@@GLOBAL.max_connections` lue lors de la préparation du banc. La même valeur figure dans `metrics.json` sous `mysqlMaxConnections`. Les panneaux Hikari indiquent le nombre de connexions que l’API peut ouvrir. Pour voir le plafond serveur, sélectionner un passage préparé avec cette mesure et une période couvrant son démarrage.
+
+Les ports hôte sont réglables côté Compose par `MDD_K6_GRAFANA_PORT` et `MDD_K6_PROMETHEUS_PORT`. En cas de changement, utiliser les mêmes ports dans les commandes et dans le navigateur. Depuis un éditeur connecté en SSH, transférer le port Grafana vers le poste avant d’ouvrir son adresse locale.
+
+La pile d’observation a sa propre durée de vie. Une fois la pile du test arrêtée, les mesures restent consultables, y compris après redémarrage de Prometheus. Le volume `mdd-k6-observability_prometheus-data` conserve les séries selon la durée de rétention par défaut de Prometheus. Pour comparer deux révisions, utiliser le même mode de collecte sur les deux passages. Le suivi en direct ajoute du travail au poste qui exécute le test.
+
+```bash
+docker compose -f back/src/test/k6/observability/compose.yaml stop
+```
+
+### Collecter le CPU et les requêtes SQL du banc
+
+Depuis le poste Linux qui exécute localement Docker et k6, avec Python 3 et cgroups v2, démarrer le bloc ci-dessous après la préparation de la base et avant le lancement k6 avec OpenTelemetry. Un seul banc utilise le réseau de collecte à la fois. Les séries distinguent l’environnement `mdd-local`, le projet Compose et l’instance. Dans Explore, rechercher les métriques `mdd_bench_host_cpu_seconds_total`, `mdd_bench_container_cpu_seconds_total` et `mdd_bench_sql_statements_total`. La fin du passage arrête la collecte. Un collecteur absent laisse les séries correspondantes sans donnée. [Compteurs CPU de Linux](https://docs.kernel.org/admin-guide/cgroup-v2.html) · [Compteurs SQL MySQL](https://dev.mysql.com/doc/refman/8.4/en/performance-schema-statement-summary-tables.html)
+
+```bash
+MDD_K6_PROMETHEUS_PORT="${MDD_K6_PROMETHEUS_PORT:-9090}" \
+  python3 - "$project" "$(compose ps -q api)" "$(compose ps -q mysql)" "${engine_command[@]}" <<'PY' &
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+project, api, mysql, *docker = sys.argv[1:]
+work = Path(os.environ['MDD_BENCH_DIR'])
+endpoint = 'http://127.0.0.1:' + os.environ['MDD_K6_PROMETHEUS_PORT'] + '/api/v1/otlp/v1/metrics'
+ticks = os.sysconf('SC_CLK_TCK')
+host = socket.gethostname()
+common = {'environment': 'mdd-local', 'bench_instance': project}
+
+def scope(container):
+    pid = subprocess.check_output([*docker, 'inspect', '--format', '{{.State.Pid}}', container], text=True, timeout=3).strip()
+    group = next(line[3:] for line in Path(f'/proc/{pid}/cgroup').read_text().splitlines() if line.startswith('0::'))
+    return Path('/sys/fs/cgroup') / group.lstrip('/')
+
+groups = {'api': scope(api), 'mysql': scope(mysql)}
+sql = """
+SELECT DIGEST, DIGEST_TEXT, COUNT_STAR, SUM_ROWS_EXAMINED, SUM_TIMER_WAIT
+FROM performance_schema.events_statements_summary_by_digest
+WHERE SCHEMA_NAME = 'mdd_feed_test'
+  AND DIGEST_TEXT LIKE 'SELECT %FROM `mdd_article`%JOIN `mdd_topic`%JOIN `mdd_account`%ORDER BY%LIMIT%'
+"""
+mysql_client = [*docker, 'exec', '-i', mysql, 'sh', '-c',
+    'MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" exec mysql -uroot --batch --skip-column-names']
+
+def collect():
+    timestamp = str(time.time_ns())
+    metrics = {}
+
+    def add(name, value, labels, counter=True):
+        kind = 'sum' if counter else 'gauge'
+        point = {'timeUnixNano': timestamp, 'asDouble': value, 'attributes': [
+            {'key': key, 'value': {'stringValue': val}} for key, val in (common | labels).items()]}
+        series = {'dataPoints': []}
+        if counter:
+            series.update(aggregationTemporality=2, isMonotonic=True)
+        metrics.setdefault(name, {'name': name, kind: series})[kind]['dataPoints'].append(point)
+
+    cpu = next(line for line in Path('/proc/stat').read_text().splitlines() if line.startswith('cpu '))
+    counters = list(map(int, cpu.split()[1:9]))
+    add('mdd_bench_host_cpu_seconds', sum(counters) / ticks, {'instance': host, 'mode': 'total'})
+    add('mdd_bench_host_cpu_seconds', counters[3] / ticks, {'instance': host, 'mode': 'idle'})
+    for service, directory in groups.items():
+        labels = {'service': service, 'instance': f'{host}/{service}'}
+        stat = dict(line.split() for line in (directory / 'cpu.stat').read_text().splitlines())
+        add('mdd_bench_container_cpu_seconds', int(stat['usage_usec']) / 1e6, labels)
+        for key in ['nr_periods', 'nr_throttled']:
+            if key in stat:
+                add('mdd_bench_container_cpu_' + key, int(stat[key]), labels)
+        quota, period = (directory / 'cpu.max').read_text().split()
+        if quota != 'max':
+            add('mdd_bench_container_cpu_quota_cores', int(quota) / int(period), labels, counter=False)
+
+    digests = {'ASC': [], 'DESC': []}
+    for line in subprocess.check_output(mysql_client, input=sql, text=True, timeout=4).splitlines():
+        digest, statement, count, rows, timer = line.split('\t')
+        order_by = statement.upper().split('ORDER BY', 1)[1].split('LIMIT', 1)[0]
+        directions = set(re.findall(r'\b(ASC|DESC)\b', order_by))
+        if len(directions) <= 1:
+            digests[next(iter(directions), 'ASC')].append((digest, count, rows, timer))
+    for order, matches in digests.items():
+        if len(matches) != 1:
+            if matches:
+                print(f'{order} : digests ambigus, examiner les instructions SQL', file=sys.stderr)
+            continue
+        digest, count, rows, timer = matches[0]
+        labels = {'instance': f'{host}/mysql', 'digest': digest, 'ordre': order}
+        add('mdd_bench_sql_statements', int(count), labels)
+        add('mdd_bench_sql_rows_examined', int(rows), labels)
+        add('mdd_bench_sql_seconds', int(timer) / 1e12, labels)
+
+    resource = {'attributes': [{'key': 'service.name', 'value': {'stringValue': 'mdd-collector'}}]}
+    body = {'resourceMetrics': [{'resource': resource, 'scopeMetrics': [{'metrics': list(metrics.values())}]}]}
+    request = Request(endpoint, json.dumps(body).encode(), {'Content-Type': 'application/json'})
+    with urlopen(request, timeout=4) as response:
+        payload = response.read()
+        rejected = json.loads(payload).get('partialSuccess', {}).get('rejectedDataPoints', 0) if payload else 0
+        if int(rejected):
+            raise RuntimeError('Prometheus a refusé une partie des métriques du banc')
+
+while not (work / 'collect.stop').exists():
+    start = time.monotonic()
+    collect()
+    time.sleep(max(0, 5 - time.monotonic() + start))
+PY
+collector_pid=$!
+```
+
+Les panneaux SQL divisent le débit des lignes examinées et celui du temps SQL par le nombre d’exécutions du même digest sur 20 s. Le digest couvre les jointures. Comparer ces valeurs aux plans `plan-ASC.txt` et `plan-DESC.txt` archivés avec la révision. Le CPU des conteneurs s’exprime en cœurs occupés. Le bridage est le pourcentage de périodes où le quota est atteint. Un conteneur sans quota laisse ces séries sans valeur. Pour diagnostiquer un palier manqué, comparer les itérations écartées, les VU et le CPU du générateur, puis rapprocher l’attente Hikari du temps SQL et du CPU des services.
+
+### Mesurer le clic de tri pendant la charge
+
+Après la préparation de la base, installer Playwright et Chromium dans le contexte de la copie isolée. La commande reprend la connexion, les libellés des boutons et la vérification du premier titre du [parcours Playwright](../../../../front/e2e/feed.spec.ts) avec les titres de la fixture k6.
+
+```bash
+(cd "$MDD_BENCH_DIR/source/front" && mise install && mise exec -- npm ci && mise exec -- npx playwright install chromium)
+```
+
+Lancer ce bloc, puis démarrer immédiatement le bloc k6 avec OpenTelemetry ci-dessus. Playwright ouvre une session distincte sur `reader1`, attend que k6 publie sa première mesure de charge et alterne les deux tris. Chaque point part du clic et s’arrête quand Playwright constate que le premier titre attendu est visible. Garder le même mode navigateur pour comparer des révisions, car Chromium partage le poste avec la charge k6.
+
+```bash
+(
+  cd "$MDD_BENCH_DIR/source/front"
+  MDD_BENCH_TEST_ID="$testid" MDD_K6_PROMETHEUS_PORT="${MDD_K6_PROMETHEUS_PORT:-9090}" \
+    mise exec -- node --input-type=module <<'JS'
+import { readFile } from 'node:fs/promises';
+import { setTimeout as pause } from 'node:timers/promises';
+import { chromium } from 'playwright';
+
+const testid = process.env.MDD_BENCH_TEST_ID;
+const prometheus = `http://127.0.0.1:${process.env.MDD_K6_PROMETHEUS_PORT}`;
+const password = (await readFile(`${process.env.MDD_BENCH_DIR}/secrets/reader-password`, 'utf8')).trim();
+const browser = await chromium.launch({ executablePath: process.env.MDD_E2E_CHROMIUM });
+try {
+  const page = await browser.newPage({
+    baseURL: `https://localhost:${process.env.MDD_BENCH_HTTPS_PORT}`,
+    ignoreHTTPSErrors: true,
+    viewport: { width: 1440, height: 900 },
+  });
+  page.setDefaultTimeout(5000);
+  await page.goto('/feed');
+  await page.waitForURL('**/login');
+  await page.getByLabel('E-mail ou nom d’utilisateur').fill('reader1');
+  await page.getByLabel('Mot de passe', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Se connecter' }).press('Enter');
+  await page.waitForURL('**/feed');
+  const firstArticle = page.getByRole('article').first();
+  await firstArticle.getByRole('heading', { name: 'Article 10000', exact: true }).waitFor();
+
+  const query = `k6_feed_elapsed_ms{testid="${testid}",scenario="feed"} > 0`;
+  const waitUntil = performance.now() + 30000;
+  let elapsed;
+  while (performance.now() < waitUntil) {
+    const response = await fetch(`${prometheus}/api/v1/query?${new URLSearchParams({ query })}`);
+    if (!response.ok) throw new Error(`Lecture Prometheus : HTTP ${response.status}`);
+    const { data } = await response.json();
+    if (data.result.length) { elapsed = Number(data.result[0].value[1]); break; }
+    await pause(1000);
+  }
+  if (!(elapsed < 45000)) throw new Error('Charge k6 introuvable ou déjà trop avancée');
+
+  const sampleUntil = performance.now() + 50000 - elapsed;
+  const sorts = [
+    ['asc', 'Trier du plus ancien au plus récent', 'Article 1'],
+    ['desc', 'Trier du plus récent au plus ancien', 'Article 10000'],
+  ];
+  for (let sample = 0; performance.now() < sampleUntil; sample++) {
+    const [order, action, title] = sorts[sample % sorts.length];
+    const button = page.getByRole('button', { name: action });
+    await button.evaluate(element => {
+      window.mddSortClick = new Promise(resolve => {
+        element.addEventListener('click', () => resolve(performance.now()), { once: true, capture: true });
+      });
+    });
+    await button.click();
+    await firstArticle.getByRole('heading', { name: title, exact: true }).waitFor();
+    const asDouble = await page.evaluate(async () => performance.now() - await window.mddSortClick);
+    const dataPoints = [{
+      asDouble,
+      timeUnixNano: `${Date.now()}000000`,
+      attributes: Object.entries({ testid, order }).map(([key, stringValue]) => ({ key, value: { stringValue } })),
+    }];
+    const scopeMetrics = [{ metrics: [{ name: 'k6_feed_browser_sort_ms', gauge: { dataPoints } }] }];
+    const response = await fetch(`${prometheus}/api/v1/otlp/v1/metrics`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ resourceMetrics: [{ scopeMetrics }] }),
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!response.ok) throw new Error(`Envoi de la durée de tri : HTTP ${response.status}`);
+    console.log(`${order} : ${asDouble.toFixed(1)} ms`);
+    await pause(3000);
+  }
+} finally {
+  await browser.close();
+}
+JS
+) &
+browser_pid=$!
+```
 
 ## Archiver les plans et comparer
 

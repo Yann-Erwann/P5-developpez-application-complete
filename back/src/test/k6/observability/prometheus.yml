@@ -1,0 +1,11 @@
+scrape_configs:
+  - job_name: mdd-feed-api
+    scrape_interval: 5s
+    scrape_timeout: 3s
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["mdd-feed-api:8080"]
+    metric_relabel_configs:
+      - source_labels: [__name__, uri, method]
+        regex: '(http_server_requests_seconds_(bucket|count);/api/feed;GET|hikaricp_connections_(active|max|pending|acquire_seconds_(sum|count));;)'
+        action: keep
