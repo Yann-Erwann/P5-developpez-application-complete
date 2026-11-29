@@ -34,7 +34,7 @@ class HealthProbeTests extends SessionHttpFixture {
     @Test
     void aMemberCannotReadOtherManagementResources() throws Exception {
         var session = authenticate(account());
-        for (String path : List.of("/actuator", "/actuator/health", "/actuator/health/db", "/actuator/env")) {
+        for (String path : List.of("/actuator", "/actuator/health", "/actuator/health/db", "/actuator/env", "/actuator/prometheus")) {
             assertThat(get(path, session.cookie()).statusCode()).as(path).isEqualTo(403);
         }
     }

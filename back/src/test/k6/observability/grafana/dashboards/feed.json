@@ -1,0 +1,1188 @@
+{
+  "uid": "mdd-k6-feed",
+  "title": "MDD · k6 · Fil d’articles",
+  "schemaVersion": 39,
+  "editable": false,
+  "tags": [
+    "mdd",
+    "k6"
+  ],
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "refresh": "5s",
+  "templating": {
+    "list": [
+      {
+        "name": "testid",
+        "label": "Exécution k6",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "mdd-k6-prometheus"
+        },
+        "query": "label_values(k6_feed_success_total{job=\"k6\"}, testid)",
+        "refresh": 2,
+        "sort": 2
+      },
+      {
+        "name": "revision",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "mdd-k6-prometheus"
+        },
+        "query": "label_values(k6_feed_run_summary{testid=\"$testid\"}, revision)",
+        "refresh": 2
+      },
+      {
+        "name": "bench_instance",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "mdd-k6-prometheus"
+        },
+        "query": "label_values(k6_feed_bench_info{testid=\"$testid\"}, bench_instance)",
+        "refresh": 2
+      },
+      {
+        "name": "objectifs",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "mdd-k6-prometheus"
+        },
+        "query": "label_values(k6_feed_bench_info{testid=\"$testid\"}, objectifs)",
+        "refresh": 2
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 4,
+      "title": "Résumé de l’exécution · ${revision}",
+      "description": "Valeurs du rapport metrics.json pour le passage complet. La durée du débit est le dénominateur de la moyenne.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Débit moyen (lectures/s)"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Durée observée (s)"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 3
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "colorMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "last_over_time(k6_feed_run_summary{testid=\"$testid\"}[$__range])",
+          "legendFormat": "{{stat}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Exécuteur et profil du passage",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 24,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "last_over_time(k6_feed_bench_info{testid=\"$testid\"}[$__range])",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "Value": true,
+              "testid": true,
+              "job": true,
+              "instance": true,
+              "objectifs": true,
+              "k6_feed_bench_info": true
+            },
+            "indexByName": {
+              "executor": 0,
+              "profil": 1,
+              "vu_prealloues": 2,
+              "vu_plafond": 3,
+              "vu_pic": 4,
+              "scenario_version": 5,
+              "bench_instance": 6
+            },
+            "renameByName": {
+              "executor": "Exécuteur",
+              "profil": "Profil demandé",
+              "scenario_version": "Version du scénario",
+              "bench_instance": "Instance du banc",
+              "vu_prealloues": "VU préalloués",
+              "vu_plafond": "Plafond de VU",
+              "vu_pic": "Pic de VU actifs"
+            }
+          }
+        }
+      ],
+      "description": "Les VU préalloués et le plafond viennent de la configuration du test. Le pic de VU actifs correspond au plus grand échantillon k6 du passage.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Exécuteur"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Profil demandé"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 153
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "VU préalloués"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Plafond de VU"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 128
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pic de VU actifs"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 148
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Version du scénario"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 155
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "title": "p95 du fil · k6 et Spring sur 20 s",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum(rate(k6_feed_latency_milliseconds{testid=\"$testid\"}[20s])))",
+          "legendFormat": "k6 · lectures valides",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "1000 * histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"mdd-feed-api\",instance=\"mdd-feed-api:8080\",testid=\"$testid\",environment=~\"(mdd-local)?\",bench_instance=~\"($bench_instance)?\",uri=\"/api/feed\",method=\"GET\",status=\"200\"}[20s])))",
+          "legendFormat": "Spring · HTTP 200",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Requêtes Spring par fenêtre de 20 s",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 10,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "decimals": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(http_server_requests_seconds_count{job=\"mdd-feed-api\",instance=\"mdd-feed-api:8080\",testid=\"$testid\",environment=~\"(mdd-local)?\",bench_instance=~\"($bench_instance)?\",uri=\"/api/feed\",method=\"GET\"}[20s]))",
+          "legendFormat": "GET /api/feed",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "title": "Lectures/s et consigne · fenêtres de 20 s",
+      "description": "Une itération lance une lecture. La consigne brute est celle du scénario. Les débits observés sont estimés sur 20 s. L’écart entre lancées et valides peut inclure des réponses en cours.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "custom": {
+            "axisPlacement": "left",
+            "axisLabel": "Lectures/s"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Consigne (it/s)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    5
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineInterpolation",
+                "value": "stepAfter"
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(k6_feed_success_total{testid=\"$testid\"}[20s]))",
+          "legendFormat": "Lectures valides/s",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(k6_feed_reads_started_total{testid=\"$testid\"}[20s]))",
+          "legendFormat": "Lectures lancées/s",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "expr": "last_over_time(k6_feed_target_rate{testid=\"$testid\"}[2s])",
+          "legendFormat": "Consigne (it/s)",
+          "range": true
+        },
+        {
+          "refId": "D",
+          "expr": "sum(clamp_min(k6_dropped_iterations_total{testid=\"$testid\"} - (k6_dropped_iterations_total{testid=\"$testid\"} offset 20s or 0 * k6_dropped_iterations_total{testid=\"$testid\"}), 0)) / 20",
+          "legendFormat": "Itérations non lancées/s",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Latence des lectures valides sur 20 s",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 19,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum(rate(k6_feed_latency_milliseconds{testid=\"$testid\"}[20s])))",
+          "legendFormat": "Médiane",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum(rate(k6_feed_latency_milliseconds{testid=\"$testid\"}[20s])))",
+          "legendFormat": "p95 (tous les tris)",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "expr": "histogram_quantile(0.95, sum by (order) (rate(k6_feed_latency_milliseconds{testid=\"$testid\",order=~\"asc|desc\"}[20s])))",
+          "legendFormat": "p95 {{order}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Erreurs cumulées par type",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 5,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        }
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "orientation": "vertical"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(max_over_time(k6_feed_http_errors_total{testid=\"$testid\"}[$__range]))",
+          "legendFormat": "HTTP",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "expr": "sum(max_over_time(k6_feed_transport_errors_total{testid=\"$testid\"}[$__range]))",
+          "legendFormat": "Transport",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "C",
+          "expr": "sum(max_over_time(k6_feed_invalid_pages_total{testid=\"$testid\"}[$__range]))",
+          "legendFormat": "Contenu",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "VU actifs, libres et plafond",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 5,
+        "y": 28,
+        "w": 9,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(k6_vus{testid=\"$testid\"})",
+          "legendFormat": "VU actifs",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "max(k6_vus_max{testid=\"$testid\"})",
+          "legendFormat": "Plafond de VU",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "expr": "clamp_min(max(k6_vus_max{testid=\"$testid\"}) - max(k6_vus{testid=\"$testid\"}), 0)",
+          "legendFormat": "VU libres",
+          "range": true
+        }
+      ],
+      "description": "Les VU libres sont estimés en soustrayant les actifs au plafond. Les séries sont échantillonnées par k6."
+    },
+    {
+      "id": 22,
+      "title": "Départs manqués",
+      "description": "Compteur natif dropped_iterations de k6 sur tout le palier à débit imposé. Résultat publié en fin de test.",
+      "type": "stat",
+      "gridPos": {
+        "x": 14,
+        "y": 28,
+        "w": 5,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "orientation": "vertical"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "last_over_time(k6_feed_plateau_stat{testid=\"$testid\",stat=\"non_lancees\"}[$__range])",
+          "legendFormat": "{{consigne}} · {{scenario}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "title": "Durée moyenne d’itération",
+      "description": "Moyenne k6 des itérations complètes du scénario. Elle comprend la lecture et sa validation. Résultat publié en fin de test.",
+      "type": "stat",
+      "gridPos": {
+        "x": 19,
+        "y": 28,
+        "w": 5,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 1
+        }
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "orientation": "vertical",
+        "colorMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "last_over_time(k6_feed_plateau_stat{testid=\"$testid\",stat=\"duree_moyenne_ms\"}[$__range])",
+          "legendFormat": "{{consigne}} · {{scenario}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "text",
+      "title": "Critères du débit soutenable",
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 4
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "${objectifs:raw}\n\nUn palier soutenable tient les objectifs de débit, latence et erreurs pendant la durée convenue et se reproduit. À taux d’arrivée, le budget des créneaux non lancés s’applique aussi. « À évaluer » indique des objectifs non renseignés."
+      }
+    },
+    {
+      "id": 21,
+      "title": "Bilan par palier · phase stable",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 24,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "last_over_time(k6_feed_plateau_info{testid=\"$testid\"}[$__range])",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "Value": true,
+              "testid": true,
+              "job": true,
+              "instance": true,
+              "k6_feed_plateau_info": true
+            },
+            "indexByName": {
+              "palier": 0,
+              "consigne": 1,
+              "duree": 2,
+              "flux": 3,
+              "debit": 4,
+              "p95": 5,
+              "erreurs": 6,
+              "non_lances": 7,
+              "hors_fenetre": 8,
+              "bilan": 9
+            },
+            "renameByName": {
+              "palier": "Palier",
+              "consigne": "Consigne",
+              "duree": "Durée (s)",
+              "debit": "Valides/s",
+              "p95": "p95 (ms)",
+              "erreurs": "Erreurs",
+              "non_lances": "Non lancées",
+              "bilan": "Verdict",
+              "hors_fenetre": "Hors fenêtre",
+              "flux": "Prévues → démarrées → valides"
+            }
+          }
+        }
+      ],
+      "description": "Les trois volumes portent sur la fenêtre stable. Elle commence cinq secondes après le début du palier et se termine avec les départs prévus. Les créneaux non lancés sont estimés à partir de la consigne dans cette fenêtre. Le p95 porte sur les lectures valides terminées dans la fenêtre.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Palier"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 78
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Consigne"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Durée (s)"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 92
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Prévues → démarrées → valides"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 261
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Valides/s"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 89
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95 (ms)"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 86
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Erreurs"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 78
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Non lancées"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 113
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hors fenêtre"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 119
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "sortBy": [
+          {
+            "displayName": "Palier",
+            "desc": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "title": "CPU du générateur k6 · occupation moyenne sur 20 s",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 47,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (1 - sum by (instance) (rate(mdd_bench_host_cpu_seconds_total{job=\"mdd-collector\",environment=\"mdd-local\",bench_instance=\"$bench_instance\",mode=\"idle\"}[20s])) / sum by (instance) (rate(mdd_bench_host_cpu_seconds_total{job=\"mdd-collector\",environment=\"mdd-local\",bench_instance=\"$bench_instance\",mode=\"total\"}[20s])))",
+          "legendFormat": "{{instance}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "CPU des conteneurs · cœurs occupés sur 20 s",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 47,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (instance, service) (rate(mdd_bench_container_cpu_seconds_total{job=\"mdd-collector\",environment=\"mdd-local\",bench_instance=\"$bench_instance\"}[20s]))",
+          "legendFormat": "{{service}} · {{instance}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "MySQL · lignes examinées par exécution sur 20 s",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 55,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (ordre, digest, instance) (rate(mdd_bench_sql_rows_examined_total{job=\"mdd-collector\",environment=\"mdd-local\",bench_instance=\"$bench_instance\"}[20s])) / (sum by (ordre, digest, instance) (rate(mdd_bench_sql_statements_total{job=\"mdd-collector\",environment=\"mdd-local\",bench_instance=\"$bench_instance\"}[20s])) > 0)",
+          "legendFormat": "{{ordre}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "MySQL · durée SQL moyenne par exécution sur 20 s",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 55,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1000 * sum by (ordre, digest, instance) (rate(mdd_bench_sql_seconds_total{job=\"mdd-collector\",environment=\"mdd-local\",bench_instance=\"$bench_instance\"}[20s])) / (sum by (ordre, digest, instance) (rate(mdd_bench_sql_statements_total{job=\"mdd-collector\",environment=\"mdd-local\",bench_instance=\"$bench_instance\"}[20s])) > 0)",
+          "legendFormat": "{{ordre}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Pool Hikari · connexions actives et capacité",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 63,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "decimals": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(hikaricp_connections_active{job=\"mdd-feed-api\",instance=\"mdd-feed-api:8080\",testid=\"$testid\",environment=~\"(mdd-local)?\",bench_instance=~\"($bench_instance)?\"})",
+          "legendFormat": "Actives",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "sum(hikaricp_connections_max{job=\"mdd-feed-api\",instance=\"mdd-feed-api:8080\",testid=\"$testid\",environment=~\"(mdd-local)?\",bench_instance=~\"($bench_instance)?\"})",
+          "legendFormat": "Capacité maximale",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Pool Hikari · demandes en attente",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 8,
+        "y": 63,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "decimals": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(hikaricp_connections_pending{job=\"mdd-feed-api\",instance=\"mdd-feed-api:8080\",testid=\"$testid\",environment=~\"(mdd-local)?\",bench_instance=~\"($bench_instance)?\"})",
+          "legendFormat": "En attente",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Hikari · délai moyen d’acquisition sur 20 s",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 16,
+        "y": 63,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1000 * sum(rate(hikaricp_connections_acquire_seconds_sum{job=\"mdd-feed-api\",instance=\"mdd-feed-api:8080\",testid=\"$testid\",environment=~\"(mdd-local)?\",bench_instance=~\"($bench_instance)?\"}[20s])) / (sum(rate(hikaricp_connections_acquire_seconds_count{job=\"mdd-feed-api\",instance=\"mdd-feed-api:8080\",testid=\"$testid\",environment=~\"(mdd-local)?\",bench_instance=~\"($bench_instance)?\"}[20s])) > 0)",
+          "legendFormat": "Acquisition",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "MySQL · plafond serveur",
+      "description": "Valeur globale de max_connections lue dans MySQL lors de la préparation du passage.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 71,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        }
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "colorMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "last_over_time(k6_feed_mysql_max_connections{job=\"k6\",testid=\"$testid\"}[$__range])",
+          "legendFormat": "max_connections",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "Quota CPU · cœurs configurés",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 8,
+        "y": 71,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mdd_bench_container_cpu_quota_cores{job=\"mdd-collector\",environment=\"mdd-local\",bench_instance=\"$bench_instance\"}",
+          "legendFormat": "{{service}} · {{instance}}",
+          "range": true
+        }
+      ],
+      "description": "Mesure absente lorsque le conteneur n’a pas de quota local configuré."
+    },
+    {
+      "id": 19,
+      "title": "Périodes CPU bridées sur 20 s",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 16,
+        "y": 71,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum by (instance, service) (rate(mdd_bench_container_cpu_nr_throttled_total{job=\"mdd-collector\",environment=\"mdd-local\",bench_instance=\"$bench_instance\"}[20s])) / (sum by (instance, service) (rate(mdd_bench_container_cpu_nr_periods_total{job=\"mdd-collector\",environment=\"mdd-local\",bench_instance=\"$bench_instance\"}[20s])) > 0)",
+          "legendFormat": "{{service}} · {{instance}}",
+          "range": true
+        }
+      ],
+      "description": "Pourcentage des périodes comptées par cgroups v2. Sans période comptabilisée, la mesure est absente."
+    },
+    {
+      "id": 9,
+      "title": "Angular · du clic sur le tri au premier titre visible",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 78,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "custom": {
+            "showPoints": "always"
+          }
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "last_over_time(k6_feed_browser_sort_ms{testid=\"$testid\"}[10s])",
+          "legendFormat": "Clic {{order}}",
+          "range": true
+        }
+      ]
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "datasource": {
+          "type": "prometheus",
+          "uid": "mdd-k6-prometheus"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "#ffae48",
+        "name": "Phases du banc",
+        "target": {
+          "expr": "timestamp(k6_feed_event{testid=\"$testid\"}) > time() - 5",
+          "step": "5s",
+          "titleFormat": "{{event}}",
+          "textFormat": "{{event}}",
+          "refId": "A"
+        }
+      }
+    ]
+  }
+}

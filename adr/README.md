@@ -13,6 +13,7 @@ Ces fiches expliquent les choix qui engagent plusieurs parties de l’applicatio
 | [0007](0007-maintenance-dependances.md) | Migrer Angular vers une version maintenue et corriger les dépendances de Spring Boot 3 | Appliquée au MVP |
 | [0008](0008-controles-de-fusion.md) | Exiger le parcours d’inscription et de connexion avant fusion | Appliquée au MVP |
 | [0009](0009-sondes-de-sante.md) | Retirer l’API du trafic pendant une panne MySQL | Appliquée au MVP |
+| [0010](0010-observation-banc-fil.md) | Observer le banc du fil avec Prometheus et Grafana | Appliquée au banc |
 
 ## Faire évoluer le registre
 
