@@ -229,7 +229,9 @@ PY
 collector_pid=$!
 ```
 
-Les panneaux SQL divisent le débit des lignes examinées et celui du temps SQL par le nombre d’exécutions du même digest sur 20 s. Le digest couvre les jointures. Comparer ces valeurs aux plans `plan-ASC.txt` et `plan-DESC.txt` archivés avec la révision. Le CPU des conteneurs s’exprime en cœurs occupés. Le bridage est le pourcentage de périodes où le quota est atteint. Un conteneur sans quota laisse ces séries sans valeur. Pour diagnostiquer un palier manqué, comparer les itérations écartées, les VU et le CPU du générateur, puis rapprocher l’attente Hikari du temps SQL et du CPU des services.
+Les panneaux SQL divisent le débit des lignes examinées et celui du temps SQL par le nombre d’exécutions du même digest sur 20 s. Le digest couvre les jointures. Comparer ces valeurs aux plans `plan-ASC.txt` et `plan-DESC.txt` archivés avec la révision. Le CPU des conteneurs s’exprime en cœurs occupés. Pour diagnostiquer un palier manqué, comparer les itérations écartées, les VU et le CPU du générateur, puis rapprocher l’attente Hikari du temps SQL et du CPU des services.
+
+Pour un essai avec quota CPU, consulter dans Prometheus `mdd_bench_container_cpu_quota_cores`, `mdd_bench_container_cpu_nr_throttled_total` et `mdd_bench_container_cpu_nr_periods_total`.
 
 ### Mesurer le clic de tri pendant la charge
 
@@ -239,7 +241,7 @@ Après la préparation de la base, installer Playwright et Chromium dans le cont
 (cd "$MDD_BENCH_DIR/source/front" && mise install && mise exec -- npm ci && mise exec -- npx playwright install chromium)
 ```
 
-Lancer ce bloc, puis démarrer immédiatement le bloc k6 avec OpenTelemetry ci-dessus. Playwright ouvre une session distincte sur `reader1`, attend que k6 publie sa première mesure de charge et alterne les deux tris. Chaque point part du clic et s’arrête quand Playwright constate que le premier titre attendu est visible. Garder le même mode navigateur pour comparer des révisions, car Chromium partage le poste avec la charge k6.
+Lancer ce bloc, puis démarrer immédiatement le bloc k6 avec OpenTelemetry ci-dessus. Playwright ouvre une session distincte sur `reader1`, attend que k6 publie sa première mesure de charge et alterne les deux tris. Chaque point part du clic et s’arrête quand Playwright constate que le premier titre attendu est visible. Consulter la mesure `k6_feed_browser_sort_ms` dans Prometheus avec l’identifiant du passage. Garder le même mode navigateur pour comparer des révisions, car Chromium partage le poste avec la charge k6.
 
 ```bash
 (

@@ -950,7 +950,7 @@
       "gridPos": {
         "x": 0,
         "y": 63,
-        "w": 8,
+        "w": 12,
         "h": 8
       },
       "datasource": {
@@ -983,9 +983,9 @@
       "title": "Pool Hikari · demandes en attente",
       "type": "timeseries",
       "gridPos": {
-        "x": 8,
+        "x": 12,
         "y": 63,
-        "w": 8,
+        "w": 12,
         "h": 8
       },
       "datasource": {
@@ -1012,10 +1012,10 @@
       "title": "Hikari · délai moyen d’acquisition sur 20 s",
       "type": "timeseries",
       "gridPos": {
-        "x": 16,
-        "y": 63,
-        "w": 8,
-        "h": 8
+        "x": 0,
+        "y": 71,
+        "w": 12,
+        "h": 7
       },
       "datasource": {
         "type": "prometheus",
@@ -1042,9 +1042,9 @@
       "description": "Valeur globale de max_connections lue dans MySQL lors de la préparation du passage.",
       "type": "stat",
       "gridPos": {
-        "x": 0,
+        "x": 12,
         "y": 71,
-        "w": 8,
+        "w": 12,
         "h": 7
       },
       "datasource": {
@@ -1068,98 +1068,6 @@
           "legendFormat": "max_connections",
           "instant": true,
           "range": false
-        }
-      ]
-    },
-    {
-      "id": 18,
-      "title": "Quota CPU · cœurs configurés",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 8,
-        "y": 71,
-        "w": 8,
-        "h": 7
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "mdd-k6-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "min": 0
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "mdd_bench_container_cpu_quota_cores{job=\"mdd-collector\",environment=\"mdd-local\",bench_instance=\"$bench_instance\"}",
-          "legendFormat": "{{service}} · {{instance}}",
-          "range": true
-        }
-      ],
-      "description": "Mesure absente lorsque le conteneur n’a pas de quota local configuré."
-    },
-    {
-      "id": 19,
-      "title": "Périodes CPU bridées sur 20 s",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 16,
-        "y": 71,
-        "w": 8,
-        "h": 7
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "mdd-k6-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "min": 0
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "100 * sum by (instance, service) (rate(mdd_bench_container_cpu_nr_throttled_total{job=\"mdd-collector\",environment=\"mdd-local\",bench_instance=\"$bench_instance\"}[20s])) / (sum by (instance, service) (rate(mdd_bench_container_cpu_nr_periods_total{job=\"mdd-collector\",environment=\"mdd-local\",bench_instance=\"$bench_instance\"}[20s])) > 0)",
-          "legendFormat": "{{service}} · {{instance}}",
-          "range": true
-        }
-      ],
-      "description": "Pourcentage des périodes comptées par cgroups v2. Sans période comptabilisée, la mesure est absente."
-    },
-    {
-      "id": 9,
-      "title": "Angular · du clic sur le tri au premier titre visible",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 0,
-        "y": 78,
-        "w": 24,
-        "h": 9
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "mdd-k6-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ms",
-          "min": 0,
-          "custom": {
-            "showPoints": "always"
-          }
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "last_over_time(k6_feed_browser_sort_ms{testid=\"$testid\"}[10s])",
-          "legendFormat": "Clic {{order}}",
-          "range": true
         }
       ]
     }
