@@ -49,10 +49,12 @@ jobs:
         run: |
           mise trust mise.toml
           mise install
-      - name: Run backend tests and coverage
+      - name: Run backend tests, coverage and Javadoc checks
         run: |
           mise exec -- sh mvnw -B clean verify
           test -s target/site/jacoco/jacoco.xml
+          test -s target/reports/apidocs/index.html
+          test -s target/reports/testapidocs/index.html
       - name: Upload backend reports
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
@@ -61,6 +63,8 @@ jobs:
           path: |
             back/target/surefire-reports/
             back/target/site/jacoco/
+            back/target/reports/apidocs/
+            back/target/reports/testapidocs/
           if-no-files-found: warn
           retention-days: 14
 

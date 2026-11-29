@@ -106,6 +106,36 @@
 	<build>
 		<plugins>
 			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-javadoc-plugin</artifactId>
+				<configuration>
+					<show>package</show>
+					<doclint>all</doclint>
+					<failOnWarnings>true</failOnWarnings>
+					<detectJavaApiLink>false</detectJavaApiLink>
+				</configuration>
+				<executions>
+					<execution>
+						<id>verify-javadoc</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>javadoc-no-fork</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>verify-test-javadoc</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>test-javadoc-no-fork</goal>
+						</goals>
+						<configuration>
+							<!-- JUnit constructs its test classes through implicit constructors. -->
+							<doclint>all,-missing</doclint>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>

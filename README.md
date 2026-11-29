@@ -208,6 +208,10 @@ Se connecter avec `alice`, puis avec `bob@example.test` après déconnexion. Tou
 mise exec -- sh mvnw -B clean verify
 ```
 
+La phase `verify` génère la Javadoc de l’application dans `back/target/reports/apidocs/index.html` et celle des tests dans `back/target/reports/testapidocs/index.html`. Le contrôle de l’application couvre les types et membres de visibilité publique, protégée ou de package. Une balise de paramètre manquante ou un lien Javadoc invalide fait échouer le build. Les méthodes privées sont documentées dans le code source. Pour les tests, les commentaires absents sont tolérés, notamment sur les constructeurs implicites de JUnit.
+
+Pour régénérer uniquement la documentation de l’application depuis `back/`, exécuter `mise exec -- sh mvnw -B javadoc:javadoc`. Les contrats Angular sont documentés en TSDoc dans les sources TypeScript. [Décision d’architecture](adr/0001-monolithe-modulaire.md)
+
 Les tests HTTP valident chaque réponse reçue de Spring contre [le contrat OpenAPI](back/openapi.yaml), y compris les réponses de Spring Security. Ils vérifient la méthode et le chemin, le statut, le type de contenu, les en-têtes décrits et le schéma du corps. Les cas d’erreur et les réponses vides passent par le même contrôle.
 
 Si le processus Java ne peut pas ouvrir le socket Docker, la suite accepte aussi un conteneur MySQL jetable démarré avec la CLI Docker. Dans ce cas, exporter son URL JDBC dans `MDD_TEST_MYSQL_URL`, son utilisateur dans `MDD_TEST_MYSQL_USERNAME` et son mot de passe dans `MDD_TEST_MYSQL_PASSWORD`. Utiliser un conteneur distinct avec un schéma vide réservé aux tests. Le volume de démonstration reste dédié aux données MDD.
