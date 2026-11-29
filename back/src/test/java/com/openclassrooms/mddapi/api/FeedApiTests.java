@@ -9,9 +9,15 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** Relie les abonnements en base au contenu et à l’ordre des pages renvoyées par le fil. */
 class FeedApiTests extends SessionHttpFixture {
     private final List<Long> topics = new ArrayList<>();
 
+    /**
+     * Compare les fils de deux membres et vérifie que deux articles de même date se paginent dans les deux sens.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void personalizesTheFeedAndPagesBothOrdersAcrossEqualDates() throws Exception {
         var alice = account();
@@ -54,6 +60,11 @@ class FeedApiTests extends SessionHttpFixture {
         assertTitles(page(b, ""));
     }
 
+    /**
+     * Contrôle les réponses du fil pour un visiteur et pour des paramètres de tri ou de pagination invalides.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void rejectsInvalidPagingAndRequiresASession() throws Exception {
         assertProblem(call("GET", "/api/feed", null, null, null), 401);
@@ -89,6 +100,7 @@ class FeedApiTests extends SessionHttpFixture {
                 topic, author.id(), title, "é".repeat(245), date);
     }
 
+    /** Retire les articles, abonnements et thèmes préparés pour la lecture du fil. */
     @AfterEach
     void removeTestTopics() {
         for (long topic : topics) {

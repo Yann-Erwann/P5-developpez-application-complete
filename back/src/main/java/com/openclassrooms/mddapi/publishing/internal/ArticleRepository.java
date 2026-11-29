@@ -54,6 +54,12 @@ class ArticleRepository implements PublishedArticles {
                 .list();
     }
 
+    /**
+     * Insère l’article seulement si son thème existe au moment de l’écriture.
+     * @param authorId identifiant du compte auteur
+     * @param draft thème et contenu validés
+     * @return clé générée ou résultat vide si le thème est absent
+     */
     OptionalLong publish(long authorId, ArticleDraft draft) {
         var key = new GeneratedKeyHolder();
         int inserted = jdbc.sql("""
@@ -64,6 +70,12 @@ class ArticleRepository implements PublishedArticles {
         return inserted == 0 ? OptionalLong.empty() : OptionalLong.of(generatedId(key));
     }
 
+    /**
+     * Charge le détail et cherche un commentaire au-delà de la page pour calculer le curseur suivant.
+     * @param id identifiant de l’article
+     * @param afterComment commentaire à partir duquel poursuivre, exclu du résultat, ou nul
+     * @return article avec sa page de commentaires, ou résultat vide si l’article est absent
+     */
     Optional<ArticleDetail> find(long id, Long afterComment) {
         var article = jdbc.sql("""
                 SELECT a.id, a.title, a.body, a.created_at, a.author_id, u.username, a.topic_id, t.name
@@ -81,6 +93,14 @@ class ArticleRepository implements PublishedArticles {
         });
     }
 
+    /**
+     * Parcourt la discussion par date et identifiant croissants, avec une ligne supplémentaire
+     * pour détecter la page suivante. Un curseur désignant un commentaire inexistant ou
+     * rattaché à un autre article donne une liste vide.
+     * @param articleId identifiant de l’article dont on parcourt la discussion
+     * @param afterComment identifiant du dernier commentaire vu, ou nul pour la première page
+     * @return commentaires suivant le curseur, dans l’ordre de lecture
+     */
     private List<ArticleDetail.Comment> comments(long articleId, Long afterComment) {
         String cursor = afterComment == null ? "" : """
                 JOIN mdd_comment anchor ON anchor.id = :after AND anchor.article_id = c.article_id
@@ -108,6 +128,13 @@ class ArticleRepository implements PublishedArticles {
                 """).param("author", authorId).param("offset", maximum - 1).query(Boolean.class).single();
     }
 
+    /**
+     * Insère le commentaire dans un article existant et relit sa représentation publique.
+     * @param articleId identifiant de l’article
+     * @param authorId identifiant du membre auteur
+     * @param body texte validé du commentaire
+     * @return commentaire publié ou résultat vide si l’article est absent
+     */
     Optional<ArticleDetail.Comment> addComment(long articleId, long authorId, String body) {
         var key = new GeneratedKeyHolder();
         int inserted = jdbc.sql("""
@@ -119,6 +146,12 @@ class ArticleRepository implements PublishedArticles {
                 .param(generatedId(key)).query(ArticleRepository::comment).single());
     }
 
+    /**
+     * Lit la clé de la ligne insérée pour pouvoir la relire ou fournir son adresse au client.
+     * @param key clés renvoyées par le pilote JDBC
+     * @return identifiant numérique généré par MySQL
+     * @throws DataRetrievalFailureException si le pilote ne renvoie aucune clé
+     */
     private static long generatedId(GeneratedKeyHolder key) {
         Number id = key.getKey();
         if (id == null) {
@@ -127,17 +160,45 @@ class ArticleRepository implements PublishedArticles {
         return id.longValue();
     }
 
+    /**
+     * Reconstruit le commentaire avec l’identité publique issue de la jointure sur son auteur.
+     * @param row ligne courante de la requête de commentaires
+     * @param index position fournie par le lecteur JDBC
+     * @return commentaire daté prêt à être affiché dans la discussion
+     * @throws SQLException si une colonne ne peut pas être lue
+     */
     private static ArticleDetail.Comment comment(ResultSet row, int index) throws SQLException {
         return new ArticleDetail.Comment(row.getLong("id"), row.getString("body"), author(row), date(row));
     }
 
+    /**
+     * Extrait du résultat la même identité publique pour le fil, le détail et les commentaires.
+     * @param row ligne contenant l’identifiant de l’auteur et son nom public
+     * @return auteur affichable
+     * @throws SQLException si les colonnes de l’auteur ne peuvent pas être lues
+     */
     private static Author author(ResultSet row) throws SQLException {
         return new Author(row.getLong("author_id"), row.getString("username"));
     }
 
+    /**
+     * Interprète la date SQL de création en UTC, convention utilisée pour les publications.
+     * @param row ligne contenant la colonne {@code created_at}
+     * @return instant de création de l’article ou du commentaire
+     * @throws SQLException si la date ne peut pas être lue
+     */
     private static Instant date(ResultSet row) throws SQLException {
         return row.getObject("created_at", LocalDateTime.class).toInstant(ZoneOffset.UTC);
     }
 
+    /**
+     * Article lu avant le chargement de sa page de commentaires.
+     * @param id identifiant de l’article
+     * @param topic thème de publication
+     * @param title titre publié
+     * @param body texte intégral
+     * @param author identité publique de l’auteur
+     * @param createdAt instant de publication
+     */
     private record Header(long id, Topic topic, String title, String body, Author author, Instant createdAt) {}
 }

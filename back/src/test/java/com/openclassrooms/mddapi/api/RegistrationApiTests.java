@@ -17,9 +17,15 @@ import org.springframework.http.HttpHeaders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** Vérifie le contrat d’inscription et l’unicité des identifiants utilisables à la connexion. */
 class RegistrationApiTests extends SessionHttpFixture {
     private static final String PASSWORD = " MotDePasse١✨ ";
 
+    /**
+     * Contrôle le hachage en base après inscription puis la connexion explicite par nom et par e-mail.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void createsAnAccountWithAHashAndLeavesTheSessionAnonymousUntilLogin() throws Exception {
         var session = csrf(null);
@@ -44,6 +50,12 @@ class RegistrationApiTests extends SessionHttpFixture {
                 .isEqualTo(204);
     }
 
+    /**
+     * Soumet un mot de passe qui omet au moins une des conditions d’inscription.
+     *
+     * @param password exemple qui enfreint la politique de mot de passe
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @ParameterizedTest
     @ValueSource(strings = {"aA1!", "lowercase1!", "UPPERCASE1!", "NoDigits!", "NoSymbol123", "Space 123"})
     void rejectsEachMissingPasswordRequirement(String password) throws Exception {
@@ -51,6 +63,11 @@ class RegistrationApiTests extends SessionHttpFixture {
         assertProblem(register(session, form("unchecked", "unchecked@example.test", password)), 400);
     }
 
+    /**
+     * Distingue les erreurs de contenu, de taille et de type de média lors d’une inscription.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void rejectsInvalidFieldsMalformedObjectsOversizedBodiesAndUnsupportedMedia() throws Exception {
         var session = csrf(null);
@@ -74,6 +91,11 @@ class RegistrationApiTests extends SessionHttpFixture {
         assertProblem(send(plain), 415);
     }
 
+    /**
+     * Vérifie la liaison du jeton CSRF à la session et la confidentialité des conflits avec un compte existant.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void requiresTheCsrfHeaderOfTheSameSessionAndRejectsLegacyIdentifierConflicts() throws Exception {
         var existing = account();
@@ -92,6 +114,11 @@ class RegistrationApiTests extends SessionHttpFixture {
         }
     }
 
+    /**
+     * Soumet la même valeur en parallèle comme nom et comme e-mail et vérifie qu’une seule inscription aboutit.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void concurrentCrossFieldClaimsCreateOnlyOneAccount() throws Exception {
         var first = csrf(null);

@@ -11,11 +11,16 @@ import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Prepares the isolated MySQL fixture used by the k6 feed test. */
+/** Prépare la base MySQL isolée du banc k6 et enregistre les caractéristiques du jeu de charge. */
 class FeedLoadFixtureIT {
     private static final int READERS = 20;
     private final Path directory = Path.of(System.getenv("MDD_BENCH_DIR"));
 
+    /**
+     * Alimente une base de banc vide avec vingt lecteurs et dix mille articles, puis écrit les métadonnées du passage.
+     *
+     * @throws Exception si la lecture des secrets, l’initialisation SQL ou l’écriture du rapport échoue
+     */
     @Test
     void preparesReadersAndArticles() throws Exception {
         int mysqlPort = Integer.parseInt(System.getenv("MDD_BENCH_MYSQL_PORT"));

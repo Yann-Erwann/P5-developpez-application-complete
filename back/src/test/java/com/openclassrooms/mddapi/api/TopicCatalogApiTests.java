@@ -13,9 +13,15 @@ import org.springframework.http.HttpHeaders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** Exerce le catalogue ainsi que les abonnements propres à chaque membre connecté. */
 class TopicCatalogApiTests extends SessionHttpFixture {
     private final List<Long> topics = new ArrayList<>();
 
+    /**
+     * Compare les cartes du catalogue pour deux membres qui suivent des thèmes différents.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void listsAllTopicsInIdOrderWithOnlyTheCurrentAccountsSubscriptions() throws Exception {
         assertProblem(call("GET", "/api/topics", null, null, null), 401);
@@ -43,6 +49,11 @@ class TopicCatalogApiTests extends SessionHttpFixture {
         jdbc.update("INSERT INTO mdd_subscription (account_id, topic_id) VALUES (?, ?)", account, topic);
     }
 
+    /**
+     * Vérifie que le filtre des abonnements utilise le compte de la session, y compris en présence d’un identifiant dans la requête.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void filtersSubscriptionsUsingOnlyTheAuthenticatedAccount() throws Exception {
         String followed = "/api/topics?subscribed=true";
@@ -65,6 +76,11 @@ class TopicCatalogApiTests extends SessionHttpFixture {
         assertProblem(call("GET", "/api/topics?subscribed=unknown", a.cookie(), null, null), 400);
     }
 
+    /**
+     * Rejoue un abonnement concurrent et plusieurs retraits, puis contrôle les abonnements des deux membres.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void repeatedSubscriptionsAndRemovalsAffectOnlyTheCurrentAccountAndTopic() throws Exception {
         var alice = account();
@@ -100,6 +116,11 @@ class TopicCatalogApiTests extends SessionHttpFixture {
         assertTopics(call("GET", followed, b.cookie(), null, null), List.of(javaCard));
     }
 
+    /**
+     * Vérifie que le serveur rejette les écritures non autorisées et les cibles ou corps invalides avant de modifier les abonnements.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void requiresAnAuthenticatedSessionAndCsrfAndRejectsUnknownTopicsOrUnexpectedBodies() throws Exception {
         var guest = csrf(null);
@@ -134,6 +155,7 @@ class TopicCatalogApiTests extends SessionHttpFixture {
         assertThat(json.readTree(response.body())).isEqualTo(json.readTree(json.writeValueAsString(expected)));
     }
 
+    /** Supprime les abonnements et les thèmes créés par ce scénario. */
     @AfterEach
     void removeOwnedTopics() {
         for (long id : topics) {

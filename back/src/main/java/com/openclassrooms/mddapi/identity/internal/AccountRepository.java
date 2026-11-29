@@ -58,6 +58,11 @@ class AccountRepository {
         }
     }
 
+    /**
+     * Charge les seules données consultables dans le profil.
+     * @param accountId identifiant du titulaire
+     * @return profil si le compte existe
+     */
     Optional<AccountProfile> findProfile(long accountId) {
         return jdbc.sql("SELECT id, email, username FROM mdd_account WHERE id = :accountId")
                 .param("accountId", accountId)
@@ -65,6 +70,14 @@ class AccountRepository {
                 .optional();
     }
 
+    /**
+     * Réserve le nom et le courriel sous le verrou commun avant d’insérer le compte.
+     * @param username nom public normalisé
+     * @param email adresse de connexion normalisée
+     * @param hash empreinte du mot de passe
+     * @return identifiant généré, ou résultat vide si un identifiant est déjà attribué
+     * @throws DataRetrievalFailureException si la base ne restitue pas l’identifiant généré
+     */
     @Transactional
     public Optional<Long> insertIfAvailable(String username, String email, String hash) {
         lockIdentifiers();
@@ -82,10 +95,21 @@ class AccountRepository {
         return Optional.of(id.longValue());
     }
 
+    /**
+     * Verrouille la ligne commune aux inscriptions et modifications de profil jusqu’à la fin de la transaction.
+     * L’appelant vérifie ensuite l’unicité croisée du nom et du courriel avant l’écriture.
+     */
     private void lockIdentifiers() {
         jdbc.sql("SELECT id FROM mdd_registration_lock WHERE id = 1 FOR UPDATE").query(Integer.class).single();
     }
 
+    /**
+     * Détecte un conflit entre les identifiants proposés et l’un des deux champs d’un autre compte.
+     * @param username nom public proposé
+     * @param email adresse proposée
+     * @param owner identifiant du compte à exclure lors d’une modification, ou {@code null} à la création
+     * @return vrai si l’un des identifiants est déjà attribué à un compte concerné
+     */
     private boolean identifiersTaken(String username, String email, Long owner) {
         return jdbc.sql("""
                 SELECT EXISTS(SELECT 1 FROM mdd_account
@@ -96,16 +120,38 @@ class AccountRepository {
             .query(Boolean.class).single();
     }
 
+    /**
+     * Vérifie la validité d’une version d’identifiants conservée en session.
+     * @param id identifiant du membre
+     * @param version version connue de la session
+     * @return vrai si le compte existe encore avec cette version
+     */
     boolean hasCredentialVersion(long id, long version) {
         return jdbc.sql("SELECT EXISTS(SELECT 1 FROM mdd_account WHERE id = ? AND credential_version = ?)")
                 .param(id).param(version).query(Boolean.class).single();
     }
 
+    /**
+     * Recherche l’empreinte correspondant à la version portée par la session.
+     * @param id identifiant du titulaire
+     * @param version version attendue
+     * @return empreinte actuelle si la version correspond
+     */
     Optional<String> passwordHash(long id, long version) {
         return jdbc.sql("SELECT password_hash FROM mdd_account WHERE id = ? AND credential_version = ?")
                 .param(id).param(version).query(String.class).optional();
     }
 
+    /**
+     * Met à jour le profil sous verrou et incrémente la version des identifiants en cas de nouveau mot de passe.
+     * @param id identifiant du titulaire
+     * @param version version attendue des identifiants
+     * @param username nouveau nom, ou {@code null} pour garder le nom actuel
+     * @param email nouvelle adresse, ou {@code null} pour garder l’adresse actuelle
+     * @param newHash nouvelle empreinte, ou {@code null} pour garder le mot de passe
+     * @return profil mis à jour, ou résultat vide si le compte ou la version a changé
+     * @throws DuplicateKeyException si un identifiant est attribué à un autre compte
+     */
     @Transactional
     public Optional<AccountProfile> update(long id, long version, String username, String email, String newHash) {
         lockIdentifiers();

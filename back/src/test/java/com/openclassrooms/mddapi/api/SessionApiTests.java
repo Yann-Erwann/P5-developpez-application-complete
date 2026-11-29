@@ -12,7 +12,13 @@ import org.springframework.http.HttpHeaders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** Suit le cookie, le jeton CSRF et les lignes Spring Session pendant un parcours de connexion. */
 class SessionApiTests extends SessionHttpFixture {
+    /**
+     * Suit la rotation des identifiants à la connexion, la réouverture du client et la révocation en base à la déconnexion.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void loginRotatesCookieAndCsrfAndLogoutRevokesThePersistedSession() throws Exception {
         var account = account();
@@ -52,6 +58,11 @@ class SessionApiTests extends SessionHttpFixture {
                 Long.toString(account.id()))).isZero();
     }
 
+    /**
+     * Simule en base une journée d’inactivité et vérifie le rejet du cookie correspondant.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void expiredIdleSessionLosesAccess() throws Exception {
         var account = account();
@@ -66,6 +77,11 @@ class SessionApiTests extends SessionHttpFixture {
         assertProblem(call("GET", "/api/topics", session.cookie(), null, null), 401);
     }
 
+    /**
+     * Vérifie les refus de connexion pour des champs inattendus puis le délai annoncé après épuisement du quota.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void rejectsUnknownFieldsAndLimitsRepeatedInvalidCredentials() throws Exception {
         var session = csrf(null);

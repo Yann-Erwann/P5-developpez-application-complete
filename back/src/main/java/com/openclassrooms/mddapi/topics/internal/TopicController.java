@@ -20,16 +20,27 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+/** Traite les requêtes de consultation du catalogue et de gestion des abonnements du membre. */
 @RestController
 @RequestMapping("/api")
 class TopicController {
 
     private final TopicCatalog catalog;
 
+    /**
+     * Raccorde les routes du catalogue à la gestion des abonnements.
+     * @param catalog service de lecture et de mise à jour du catalogue personnalisé
+     */
     TopicController(TopicCatalog catalog) {
         this.catalog = catalog;
     }
 
+    /**
+     * Renvoie les thèmes du catalogue avec l’état d’abonnement du membre connecté.
+     * @param account membre authentifié
+     * @param subscribed filtre facultatif, vrai pour les thèmes suivis et faux pour les autres
+     * @return liste filtrée ou catalogue complet si le filtre est absent
+     */
     @GetMapping(path = "/topics", produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<List<TopicSummary>> list(@AuthenticationPrincipal AccountPrincipal account,
             @RequestParam(required = false) Boolean subscribed) {
@@ -38,6 +49,14 @@ class TopicController {
                 .body(catalog.listForAccount(account.accountId(), subscribed));
     }
 
+    /**
+     * Applique au compte connecté l’état d’abonnement demandé par la méthode HTTP.
+     * @param account membre authentifié
+     * @param topicId identifiant du thème visé
+     * @param request requête PUT ou DELETE dont le corps doit être vide
+     * @return réponse 204, erreur 400 si le corps contient des données, ou 404 si le thème est absent
+     * @throws IOException si le corps de la requête ne peut pas être lu
+     */
     @RequestMapping(path = "/me/subscriptions/{topicId}", method = {RequestMethod.PUT, RequestMethod.DELETE})
     ResponseEntity<?> changeSubscription(@AuthenticationPrincipal AccountPrincipal account, @PathVariable long topicId,
             HttpServletRequest request) throws IOException {
@@ -51,6 +70,10 @@ class TopicController {
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
+    /**
+     * Signale un paramètre de route ou de filtre invalide, ou un corps inattendu.
+     * @return problème HTTP 400
+     */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     ResponseEntity<ProblemDetail> badRequest() {
         return ResponseEntity.badRequest().cacheControl(CacheControl.noStore())

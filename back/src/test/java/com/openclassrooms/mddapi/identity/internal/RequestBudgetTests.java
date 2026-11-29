@@ -13,7 +13,13 @@ import org.springframework.mock.web.MockHttpServletResponse;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** Vérifie les quotas de création de session et de tentatives avec un temps de référence contrôlé. */
 class RequestBudgetTests {
+    /**
+     * Exerce le filtre sur plusieurs adresses et vérifie qu’aucune session n’est allouée au-delà du quota.
+     *
+     * @throws Exception si le filtre échoue lors du traitement de la requête simulée
+     */
     @Test
     void boundsSessionAllocationBeforeItReachesTheServlet() throws Exception {
         var filter = new AnonymousSessionFilter(new RequestBudget(() -> 0, 1, 2), new ApiProblems(new ObjectMapper()));
@@ -33,6 +39,7 @@ class RequestBudgetTests {
         }
     }
 
+    /** Avance l’horloge pour distinguer l’épuisement du quota de la session de celui de l’adresse partagée. */
     @Test
     void limitsThePeerAcrossSessionsAndWaitsUntilBothQuotasAreAvailable() {
         var clock = new AtomicLong();

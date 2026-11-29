@@ -13,7 +13,13 @@ import org.springframework.http.HttpHeaders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** Exerce la lecture et la modification du profil avec plusieurs comptes et sessions simultanées. */
 class ProfileApiTests extends SessionHttpFixture {
+    /**
+     * Contrôle le titulaire du profil même si la requête désigne un autre compte, puis vérifie la révocation de la session.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void returnsOnlyTheCurrentAccountsProfileAndRejectsAnAnonymousOrRevokedSession() throws Exception {
         assertProblem(call("GET", "/api/me", null, null, null), 401);
@@ -28,6 +34,11 @@ class ProfileApiTests extends SessionHttpFixture {
         assertProfile("/api/me", second, bob);
     }
 
+    /**
+     * Supprime le titulaire en base et vérifie que son cookie ne donne plus accès au profil.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void refusesAnExistingSessionIfItsAccountNoLongerExists() throws Exception {
         var gone = account();
@@ -36,6 +47,11 @@ class ProfileApiTests extends SessionHttpFixture {
         assertProblem(call("GET", "/api/me", session.cookie(), null, null), 401);
     }
 
+    /**
+     * Met à jour séparément le nom et l’e-mail et vérifie le résultat depuis les deux sessions du membre.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void changesOnlySuppliedFieldsAndKeepsSessionsOnIdentifierEdits() throws Exception {
         var owner = account();
@@ -53,6 +69,11 @@ class ProfileApiTests extends SessionHttpFixture {
         assertProfile("/api/me", authenticate(updated), updated);
     }
 
+    /**
+     * Contrôle que les modifications refusées préservent intégralement le profil initial et celui de l’autre membre.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void rejectsConflictsBadCredentialsAndInvalidRequestsWithoutPartialWrites() throws Exception {
         var owner = account();
@@ -73,6 +94,11 @@ class ProfileApiTests extends SessionHttpFixture {
         assertProfile("/api/me", authenticate(other), other);
     }
 
+    /**
+     * Change le mot de passe puis vérifie la révocation de toutes les sessions du titulaire et la continuité des autres comptes.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void changingPasswordRevokesBothOwnerSessionsAndPreservesAnotherAccount() throws Exception {
         var owner = account();
@@ -93,6 +119,11 @@ class ProfileApiTests extends SessionHttpFixture {
         assertProfile("/api/me", authenticate(updated), updated);
     }
 
+    /**
+     * Met en concurrence deux modifications de profil sur un même identifiant de connexion et vérifie son unicité en base.
+     *
+     * @throws Exception si les échanges HTTP du scénario ne peuvent pas être exécutés
+     */
     @Test
     void concurrentProfileEditsCanClaimASharedLoginIdentifierOnlyOnce() throws Exception {
         var first = authenticate(account());
