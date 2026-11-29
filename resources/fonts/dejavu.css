@@ -1,0 +1,5 @@
+/* La feuille du JDK 21 importe cette famille pour les signatures Java. */
+@font-face {
+    font-family: 'DejaVu Sans Mono';
+    src: local('DejaVu Sans Mono'), local('DejaVuSansMono');
+}

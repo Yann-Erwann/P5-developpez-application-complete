@@ -1,0 +1,10 @@
+com.openclassrooms.mddapi
+com.openclassrooms.mddapi.feed
+com.openclassrooms.mddapi.feed.internal
+com.openclassrooms.mddapi.http
+com.openclassrooms.mddapi.identity
+com.openclassrooms.mddapi.identity.internal
+com.openclassrooms.mddapi.publishing
+com.openclassrooms.mddapi.publishing.internal
+com.openclassrooms.mddapi.topics
+com.openclassrooms.mddapi.topics.internal
