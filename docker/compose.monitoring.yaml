@@ -1,0 +1,87 @@
+services:
+  api:
+    environment:
+      MANAGEMENT_ENDPOINT_PROMETHEUS_ACCESS: read-only
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,prometheus
+      MANAGEMENT_METRICS_DISTRIBUTION_PERCENTILESHISTOGRAM_HTTP_SERVER_REQUESTS: "true"
+
+  web:
+    volumes:
+      - ./monitoring/agent/caddy:/etc/caddy/monitoring:ro
+
+  # Exposes a small read-only subset of the Docker HTTP API on a private network.
+  docker-reader:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    user: "65534:65534"
+    group_add:
+      - "${MDD_DOCKER_GID:?set MDD_DOCKER_GID to the socket group ID}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [monitor-engine]
+    tmpfs:
+      - /data/caddy:uid=65534,gid=65534,mode=0700
+    volumes:
+      - ./monitoring/agent/docker-reader.Caddyfile:/etc/caddy/Caddyfile:ro
+      - /var/run/docker.sock:/run/engine.sock:ro
+
+  docker-metrics:
+    image: telegraf:1.40.4-alpine@sha256:cf86d98a43dc341ef551f0ed9e7d0e77363ef8be1de2fb6de4fb4103fb415da1
+    restart: unless-stopped
+    user: "65534:65534"
+    entrypoint: ["telegraf"]
+    command: ["--config", "/etc/telegraf/telegraf.conf"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on: [docker-reader]
+    networks: [monitor-engine]
+    environment:
+      MDD_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-mdd}
+    volumes:
+      - ./monitoring/agent/docker-metrics.toml:/etc/telegraf/telegraf.conf:ro
+      - ${MDD_MYSQL_FS_PROBE_DIR:-/var/lib/docker/.mdd-volume-fs-probe}:/monitor/mysql-volume:ro
+
+  alloy:
+    image: grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189
+    restart: unless-stopped
+    user: alloy
+    command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on: [docker-reader]
+    networks: [default, monitor-engine]
+    environment:
+      MDD_MONITOR_INSTANCE: ${MDD_MONITOR_INSTANCE:?set a stable VM identifier}
+      MDD_METRICS_WRITE_URL: ${MDD_METRICS_WRITE_URL:?set the HTTPS remote write URL}
+      MDD_LOKI_WRITE_URL: ${MDD_LOKI_WRITE_URL:?set the HTTPS Loki URL}
+      MDD_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-mdd}
+      SSL_CERT_FILE: /run/secrets/monitor_mysql_ca
+    secrets: [monitor_ingest_ca, monitor_ingest_password, monitor_mysql_dsn, monitor_mysql_ca]
+    volumes:
+      - ./monitoring/agent/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy-data:/var/lib/alloy
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /run/udev/data:/run/udev/data:ro
+      # statfs of this empty host directory measures / without granting access to the host tree.
+      - ${MDD_ROOTFS_PROBE_DIR:-/.mdd-rootfs-probe}:/host/rootfs:ro
+
+networks:
+  monitor-engine:
+    internal: true
+
+volumes:
+  alloy-data:
+
+secrets:
+  monitor_ingest_ca:
+    file: ${MDD_MONITOR_CA_FILE:?set the monitoring CA path}
+  monitor_ingest_password:
+    file: ${MDD_MONITOR_WRITE_PASSWORD_FILE:?set the ingestion password file path}
+  monitor_mysql_dsn:
+    file: ${MDD_MONITOR_MYSQL_DSN_FILE:?set the MySQL exporter DSN file path}
+  monitor_mysql_ca:
+    file: ${MDD_MONITOR_MYSQL_CA_FILE:-/etc/ssl/certs/ca-certificates.crt}

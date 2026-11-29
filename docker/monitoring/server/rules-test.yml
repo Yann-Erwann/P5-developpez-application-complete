@@ -1,0 +1,64 @@
+rule_files: [alerts.yml]
+evaluation_interval: 15s
+tests:
+  - name: Une sonde du fil désactivée reste silencieuse et une collecte entièrement absente alerte
+    interval: 1m
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: MddLectureFilIndisponible
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: MddCollecteInterrompue
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Les métriques MDD ne parviennent plus au serveur de supervision."
+  - name: Un parcours activé périmé alerte puis se rétablit après une nouvelle lecture
+    interval: 1m
+    input_series:
+      - series: 'up{job="mdd-probe-feed", instance="feed-probe:8000"}'
+        values: '1+0x6'
+      - series: 'mdd_feed_last_success_timestamp_seconds{job="mdd-probe-feed", instance="feed-probe:8000"}'
+        values: '0+0x4 300 360'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: MddLectureFilIndisponible
+        exp_alerts: []
+      - eval_time: 4m15s
+        alertname: MddLectureFilIndisponible
+        exp_alerts:
+          - exp_labels: {severity: critical, job: mdd-probe-feed, instance: 'feed-probe:8000'}
+            exp_annotations:
+              summary: "La sonde authentifiée ne confirme plus la lecture du fil."
+      - eval_time: 5m
+        alertname: MddLectureFilIndisponible
+        exp_alerts: []
+  - name: API en erreur de collecte puis disparition isolée de la cible Caddy
+    interval: 1m
+    input_series:
+      - series: 'up{job="mdd-api"}'
+        values: '1 0 0 1+0x8'
+      - series: 'up{job="mdd-web"}'
+        values: '1+0x4 stale'
+      - series: 'up{job="mdd-docker"}'
+        values: '1+0x10'
+      - series: 'up{job="mdd-host"}'
+        values: '1+0x10'
+      - series: 'up{job="mdd-mysql"}'
+        values: '1+0x10'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: MddCollecteInterrompue
+        exp_alerts:
+          - exp_labels: {severity: warning, job: mdd-api}
+            exp_annotations:
+              summary: "Les métriques MDD ne parviennent plus au serveur de supervision."
+      - eval_time: 3m
+        alertname: MddCollecteInterrompue
+        exp_alerts: []
+      - eval_time: 7m15s
+        alertname: MddCollecteInterrompue
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Les métriques MDD ne parviennent plus au serveur de supervision."

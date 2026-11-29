@@ -1,0 +1,87 @@
+name: mdd-monitoring
+
+services:
+  ingress:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    environment:
+      MDD_MONITOR_INGEST_HOST: ${MDD_MONITOR_INGEST_HOST:?DNS privé de la supervision}
+    ports:
+      - "${MDD_MONITOR_BIND_IP:-127.0.0.1}:${MDD_MONITOR_INGEST_PORT:-9443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ingress-data:/data
+    secrets:
+      - ingest-users
+
+  prometheus:
+    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-remote-write-receiver
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ${MDD_MONITOR_PROBE_TARGETS:?Chemin absolu du fichier de cibles}:/etc/prometheus/probes.yml:ro
+      - metrics-data:/prometheus
+
+  loki:
+    image: grafana/loki:3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/mdd.yml"]
+    volumes:
+      - ./loki.yml:/etc/loki/mdd.yml:ro
+      - logs-data:/loki
+
+  grafana:
+    image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
+    restart: unless-stopped
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana-password
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    ports:
+      - "127.0.0.1:${MDD_MONITOR_GRAFANA_PORT:-3000}:3000"
+    secrets:
+      - grafana-password
+    volumes:
+      - ./provisioning:/etc/grafana/provisioning:ro
+      - ../dashboards:/etc/grafana/mdd-dashboards:ro
+      - grafana-data:/var/lib/grafana
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.29.1@sha256:ea1c7aa3ef3f307cd03e85f34abb604478ccb90b567fc690da0cd9776da76b13
+    restart: unless-stopped
+    command: ["--config.file=/etc/blackbox/mdd.yml"]
+    volumes:
+      - ./blackbox.yml:/etc/blackbox/mdd.yml:ro
+      - ${MDD_MONITOR_PROBE_CA:-/etc/ssl/certs/ca-certificates.crt}:/etc/blackbox/target-ca.pem:ro
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/active.yml
+      - --storage.path=/alertmanager
+      - --cluster.listen-address=
+    ports:
+      - "127.0.0.1:${MDD_MONITOR_ALERT_PORT:-9093}:9093"
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/active.yml:ro
+      - alerts-data:/alertmanager
+
+secrets:
+  ingest-users:
+    file: ${MDD_MONITOR_SERVER_SECRETS_DIR:?Chemin absolu des secrets}/ingest-users.caddy
+  grafana-password:
+    file: ${MDD_MONITOR_SERVER_SECRETS_DIR:?Chemin absolu des secrets}/grafana-password
+
+volumes:
+  ingress-data:
+  metrics-data:
+  logs-data:
+  grafana-data:
+  alerts-data:

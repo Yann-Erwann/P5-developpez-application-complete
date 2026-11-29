@@ -1,0 +1,35 @@
+services:
+  feed-probe:
+    build: ../feed
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp
+      - /state:uid=65534,gid=65534,mode=0700
+    environment:
+      MDD_FEED_ORIGIN: ${MDD_FEED_ORIGIN:?Origine HTTPS de MDD}
+    secrets:
+      - mdd_feed_credentials
+    volumes:
+      - ${MDD_MONITOR_PROBE_CA:-/etc/ssl/certs/ca-certificates.crt}:/etc/probe/ca.pem:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          case "$$MDD_FEED_ORIGIN" in https://*) ;; *) exit 1 ;; esac &&
+          hurl --no-output --max-time 5 --cacert /etc/probe/ca.pem
+          --variables-file /run/secrets/mdd_feed_credentials --variable "origin=$$MDD_FEED_ORIGIN"
+          /etc/probe/member.hurl >/dev/null 2>&1 &&
+          printf 'mdd_feed_last_success_timestamp_seconds %s\n' "$$(date +%s)" > /state/.metrics &&
+          mv /state/.metrics /state/metrics
+      interval: 1m
+      timeout: 30s
+      start_period: 15s
+      start_interval: 10s
+      retries: 2
+
+secrets:
+  mdd_feed_credentials:
+    file: ${MDD_MONITOR_SERVER_SECRETS_DIR:?Répertoire des secrets}/feed.variables

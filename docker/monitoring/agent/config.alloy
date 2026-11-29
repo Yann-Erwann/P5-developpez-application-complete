@@ -1,0 +1,139 @@
+logging {
+	level = "warn"
+}
+
+prometheus.exporter.unix "vm" {
+	procfs_path    = "/host/proc"
+	sysfs_path     = "/host/sys"
+	rootfs_path    = "/host/rootfs"
+	set_collectors = ["cpu", "diskstats", "filesystem", "loadavg", "meminfo", "stat", "time"]
+
+	filesystem {
+		mount_points_exclude = "^/.+"
+	}
+}
+
+local.file "mysql" {
+	filename  = "/run/secrets/monitor_mysql_dsn"
+	is_secret = true
+}
+
+prometheus.exporter.mysql "database" {
+	data_source_name = local.file.mysql.content
+	set_collectors   = ["global_status", "global_variables"]
+}
+
+discovery.relabel "vm" {
+	targets = prometheus.exporter.unix.vm.targets
+	rule {
+		target_label = "job"
+		replacement  = "mdd-host"
+	}
+	rule {
+		target_label = "service"
+		replacement  = "host"
+	}
+}
+
+discovery.relabel "database" {
+	targets = prometheus.exporter.mysql.database.targets
+	rule {
+		target_label = "job"
+		replacement  = "mdd-mysql"
+	}
+	rule {
+		target_label = "service"
+		replacement  = "mysql"
+	}
+}
+
+prometheus.scrape "production" {
+	targets = array.concat(discovery.relabel.vm.output, discovery.relabel.database.output, [
+		{"__address__" = "api:8080", "__metrics_path__" = "/actuator/prometheus", "job" = "mdd-api", "service" = "api"},
+		{"__address__" = "web:9180", "job" = "mdd-web", "service" = "web"},
+		{"__address__" = "docker-metrics:9273", "job" = "mdd-docker", "service" = "docker"},
+	])
+	scrape_interval = "15s"
+	scrape_timeout  = "8s"
+	forward_to      = [prometheus.relabel.vm.receiver]
+}
+
+prometheus.relabel "vm" {
+	rule {
+		target_label = "instance"
+		replacement  = sys.env("MDD_MONITOR_INSTANCE")
+	}
+	rule {
+		source_labels = ["com_docker_compose_service"]
+		regex         = "(api|web|mysql)"
+		target_label  = "service"
+	}
+	rule {
+		action = "labeldrop"
+		regex  = "com_docker_compose_service"
+	}
+	forward_to = [prometheus.remote_write.production.receiver]
+}
+
+prometheus.remote_write "production" {
+	endpoint {
+		url = sys.env("MDD_METRICS_WRITE_URL")
+		basic_auth {
+			username      = "alloy"
+			password_file = "/run/secrets/monitor_ingest_password"
+		}
+		tls_config {
+			ca_file = "/run/secrets/monitor_ingest_ca"
+		}
+	}
+}
+
+discovery.docker "mdd" {
+	host             = "tcp://docker-reader:2375"
+	refresh_interval = "15s"
+	filter {
+		name   = "label"
+		values = ["com.docker.compose.project=" + sys.env("MDD_COMPOSE_PROJECT")]
+	}
+}
+
+discovery.relabel "logs" {
+	targets = discovery.docker.mdd.targets
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+		regex         = "(api|web|mysql)"
+		action        = "keep"
+	}
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+		target_label  = "service"
+	}
+	rule {
+		target_label = "job"
+		replacement  = "mdd-logs"
+	}
+	rule {
+		target_label = "instance"
+		replacement  = sys.env("MDD_MONITOR_INSTANCE")
+	}
+}
+
+loki.source.docker "mdd" {
+	host             = "tcp://docker-reader:2375"
+	targets          = discovery.relabel.logs.output
+	refresh_interval = "15s"
+	forward_to       = [loki.write.production.receiver]
+}
+
+loki.write "production" {
+	endpoint {
+		url = sys.env("MDD_LOKI_WRITE_URL")
+		basic_auth {
+			username      = "alloy"
+			password_file = "/run/secrets/monitor_ingest_password"
+		}
+		tls_config {
+			ca_file = "/run/secrets/monitor_ingest_ca"
+		}
+	}
+}

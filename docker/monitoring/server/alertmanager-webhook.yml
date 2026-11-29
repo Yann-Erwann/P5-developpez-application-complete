@@ -1,0 +1,11 @@
+route:
+  receiver: orion
+  group_by: [alertname, instance]
+  group_wait: 15s
+  group_interval: 1m
+  repeat_interval: 4h
+receivers:
+  - name: orion
+    webhook_configs:
+      - url_file: /run/secrets/alert-webhook
+        send_resolved: true

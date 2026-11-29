@@ -1,0 +1,9 @@
+services:
+  alertmanager:
+    volumes:
+      - ./alertmanager-webhook.yml:/etc/alertmanager/active.yml:ro
+    secrets:
+      - alert-webhook
+secrets:
+  alert-webhook:
+    file: ${MDD_MONITOR_SERVER_SECRETS_DIR:?Chemin absolu des secrets}/alert-webhook

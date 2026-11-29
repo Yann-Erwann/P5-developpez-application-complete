@@ -1,10 +1,14 @@
 {
 	auto_https disable_redirects
 	skip_install_trust
+	import /etc/caddy/monitoring/global*.caddy
 }
 
-https://localhost {
+import /etc/caddy/monitoring/sites*.caddy
+
+{$MDD_WEB_ADDRESSES:https://localhost} {
 	tls internal
+	import /etc/caddy/monitoring/access*.caddy
 
 	@management path /actuator /actuator/*
 	handle @management {

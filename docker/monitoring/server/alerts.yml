@@ -1,0 +1,76 @@
+groups:
+  - name: mdd-production
+    rules:
+      - alert: MddWebIndisponible
+        expr: probe_success{job="mdd-probe-web"} == 0 or up{job="mdd-probe-web"} == 0 or absent(up{job="mdd-probe-web"})
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "La sonde externe ne reçoit plus la page Angular en HTTPS."
+      - alert: MddApiIndisponible
+        expr: probe_success{job="mdd-probe-api"} == 0 or up{job="mdd-probe-api"} == 0 or absent(up{job="mdd-probe-api"})
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "La sonde externe ne reçoit plus la réponse attendue de l’API."
+      - alert: MddCollecteInterrompue
+        expr: |
+          up{job=~"mdd-(api|web|host|docker|mysql)"} == 0
+          or ((count(count by (job) (present_over_time(up{job=~"mdd-(api|web|host|docker|mysql)"}[2m]))) or vector(0)) < 5)
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "Les métriques MDD ne parviennent plus au serveur de supervision."
+      - alert: MddLectureFilIndisponible
+        expr: |
+          (up{job="mdd-probe-feed"} unless on(instance) mdd_feed_last_success_timestamp_seconds{job="mdd-probe-feed"})
+          or (time() - mdd_feed_last_success_timestamp_seconds{job="mdd-probe-feed"} > 180)
+          or (up{job="mdd-probe-feed"} == 0)
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "La sonde authentifiée ne confirme plus la lecture du fil."
+      - alert: MddMysqlIndisponible
+        expr: mysql_up{job="mdd-mysql"} == 0 or absent_over_time(mysql_up{job="mdd-mysql"}[2m])
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "La supervision ne reçoit plus de réponse de MySQL."
+      - alert: MddDisquePresquePlein
+        expr: |
+          (node_filesystem_avail_bytes{job="mdd-host",fstype!~"tmpfs|devtmpfs|overlay|squashfs|nsfs"}
+           / node_filesystem_size_bytes < 0.10)
+          and on(instance, device, mountpoint) (node_filesystem_readonly == 0)
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Il reste moins de 10 % d’espace sur {{ $labels.mountpoint }}."
+      - alert: MddVolumeMysqlPresquePlein
+        expr: disk_free{job="mdd-docker",path="/monitor/mysql-volume"} / disk_total{job="mdd-docker",path="/monitor/mysql-volume"} < 0.10
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Le système de fichiers du volume de données MySQL a moins de 10 % d’espace libre."
+      - alert: MddConteneurInstable
+        expr: |
+          docker_container_health_failing_streak{job="mdd-docker",service=~"web|api|mysql",health_status="unhealthy"} > 0
+          or increase(docker_container_status_restart_count{job="mdd-docker",service=~"web|api|mysql"}[5m]) >= 3
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "Le service Docker {{ $labels.service }} est en échec de santé ou redémarre en boucle."
+      - alert: MddErreursServeur
+        expr: |
+          sum(rate(http_server_requests_seconds_count{job="mdd-api",status=~"5.."}[5m]))
+          / sum(rate(http_server_requests_seconds_count{job="mdd-api"}[5m])) > 0.05
+          and sum(increase(http_server_requests_seconds_count{job="mdd-api"}[5m])) >= 20
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "Plus de 5 % des réponses de l’API sont des erreurs serveur."
+      - alert: MddConnexionsSqlSaturees
+        expr: hikaricp_connections_pending{job="mdd-api"} > 0
+        for: 3m
+        labels: {severity: warning}
+        annotations:
+          summary: "Des requêtes attendent une connexion du pool SQL depuis trois minutes."

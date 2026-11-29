@@ -8,6 +8,8 @@ Le registre des décisions d’architecture explique les choix du MVP, les optio
 
 ## Démarrer le parcours
 
+Pour l’exploitation du MVP sur VM, le [guide de supervision continue](docker/monitoring/README.md) décrit la collecte Docker, MySQL, Spring et Caddy, les sondes hors de la VM et le raccordement des alertes.
+
 Le projet cible une démonstration pédagogique isolée. Le frontend utilise Angular 21 LTS et NgRx Signals 21 avec Node 22. Le backend utilise Java 21, Spring Boot 3.5 et MySQL 8.4. Spring Boot 3.5 a atteint la fin du support communautaire. Deux avis Spring MVC restent ouverts sur cette branche. [Choix de maintenance et vérifications](adr/0007-maintenance-dependances.md)
 
 ### Préparer les secrets

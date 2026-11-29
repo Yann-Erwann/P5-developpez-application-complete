@@ -1,0 +1,10 @@
+- targets: ["https://mdd.example.invalid/"]
+  labels:
+    module: mdd_web
+- targets: ["https://mdd.example.invalid/api/me"]
+  labels:
+    module: mdd_api
+# Ajouter ce groupe lorsque la sonde authentifiée dispose d’un compte dédié.
+# - targets: ["feed-probe:8000"]
+#   labels:
+#     module: mdd_feed
