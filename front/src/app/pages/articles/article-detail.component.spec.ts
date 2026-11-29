@@ -1,11 +1,28 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { BehaviorSubject, of } from 'rxjs';
+import { SessionStore } from '../../session/session.store';
 import { ArticleDetailComponent } from './article-detail.component';
 
 describe('ArticleDetailComponent', () => {
+  it('returns to login when a private article is requested after session expiry', async () => {
+    await TestBed.configureTestingModule({
+      imports: [ArticleDetailComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: '2' })) } }],
+    }).compileComponents();
+    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    const http = TestBed.inject(HttpTestingController);
+    TestBed.inject(SessionStore).setStatus('authenticated');
+    TestBed.createComponent(ArticleDetailComponent);
+    http.expectOne('/api/articles/2').flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(TestBed.inject(SessionStore).status()).toBe('anonymous');
+    expect(navigate).toHaveBeenCalledOnceWith('/login', { replaceUrl: true });
+    http.verify();
+  });
+
   it('cancels stale reads, retries network errors and renders comments as text', async () => {
     const params = new BehaviorSubject(convertToParamMap({ id: '1' }));
     await TestBed.configureTestingModule({

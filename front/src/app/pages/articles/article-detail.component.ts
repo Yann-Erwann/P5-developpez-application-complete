@@ -1,9 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, map, of, startWith, Subject, switchMap } from 'rxjs';
 import { PrivateNavigationComponent } from '../../navigation/private-navigation.component';
+import { SessionNavigation } from '../../session/session-navigation';
 import { SessionStore } from '../../session/session.store';
 import { ArticleCommentsComponent } from './article-comments.component';
 import { ArticlesApi } from './articles.api';
@@ -17,7 +18,7 @@ import { ArticlesApi } from './articles.api';
 export class ArticleDetailComponent {
   private readonly articles = inject(ArticlesApi);
   private readonly session = inject(SessionStore);
-  private readonly router = inject(Router);
+  private readonly sessionNavigation = inject(SessionNavigation);
   private readonly reload = new Subject<void>();
   private readonly dates = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' });
   readonly state = toSignal(combineLatest([
@@ -43,7 +44,6 @@ export class ArticleDetailComponent {
   displayDate(value: string): string { return this.dates.format(new Date(value)); }
 
   showLogin(): void {
-    this.session.setStatus('anonymous');
-    void this.router.navigateByUrl('/login', { replaceUrl: true });
+    this.sessionNavigation.redirectToLogin();
   }
 }

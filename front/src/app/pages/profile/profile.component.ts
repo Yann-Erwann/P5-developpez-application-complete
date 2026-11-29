@@ -1,11 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { passwordValidator, trimIdentifier, usernameValidator } from '../../session/identity.validators';
 import { finalize, forkJoin } from 'rxjs';
 import { PrivateNavigationComponent } from '../../navigation/private-navigation.component';
+import { SessionNavigation } from '../../session/session-navigation';
 import { SessionStore } from '../../session/session.store';
 import { SubscriptionButtonComponent } from '../topics/subscription-button.component';
 import { Topic, TopicsApi } from '../topics/topics.api';
@@ -26,7 +26,7 @@ export class ProfileComponent implements OnInit {
   private readonly api = inject(ProfileApi);
   private readonly topics = inject(TopicsApi);
   private readonly session = inject(SessionStore);
-  private readonly router = inject(Router);
+  private readonly sessionNavigation = inject(SessionNavigation);
   private readonly destroyRef = inject(DestroyRef);
   readonly form = inject(NonNullableFormBuilder).group({
     username: ['', usernameValidator],
@@ -113,7 +113,6 @@ export class ProfileComponent implements OnInit {
 
   showLogin(info?: 'password-changed'): void {
     this.state.set({ status: 'loading' });
-    this.session.setStatus('anonymous');
-    void this.router.navigateByUrl('/login', info ? { replaceUrl: true, info } : { replaceUrl: true });
+    this.sessionNavigation.redirectToLogin(info);
   }
 }

@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
 import { PrivateNavigationComponent } from '../../navigation/private-navigation.component';
+import { SessionNavigation } from '../../session/session-navigation';
 import { SessionStore } from '../../session/session.store';
 import { SubscriptionButtonComponent } from './subscription-button.component';
 import { Topic, TopicsApi } from './topics.api';
@@ -16,7 +16,7 @@ import { Topic, TopicsApi } from './topics.api';
 })
 export class TopicsComponent implements OnInit {
   private readonly api = inject(TopicsApi);
-  private readonly router = inject(Router);
+  private readonly sessionNavigation = inject(SessionNavigation);
   private readonly session = inject(SessionStore);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -50,8 +50,7 @@ export class TopicsComponent implements OnInit {
   }
 
   showLogin(): void {
-    this.session.setStatus('anonymous');
     this.topics.set([]);
-    void this.router.navigateByUrl('/login', { replaceUrl: true });
+    this.sessionNavigation.redirectToLogin();
   }
 }

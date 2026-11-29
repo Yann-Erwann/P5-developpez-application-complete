@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { PrivateNavigationComponent } from '../../navigation/private-navigation.component';
+import { SessionNavigation } from '../../session/session-navigation';
 import { SessionStore } from '../../session/session.store';
 import { FeedApi, FeedOrder, FeedPage } from './feed.api';
 
@@ -16,7 +17,7 @@ import { FeedApi, FeedOrder, FeedPage } from './feed.api';
 export class FeedComponent implements OnInit {
   private readonly api = inject(FeedApi);
   private readonly session = inject(SessionStore);
-  private readonly router = inject(Router);
+  private readonly sessionNavigation = inject(SessionNavigation);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dates = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' });
 
@@ -57,7 +58,6 @@ export class FeedComponent implements OnInit {
 
   showLogin(): void {
     this.result.set(null);
-    this.session.setStatus('anonymous');
-    void this.router.navigateByUrl('/login', { replaceUrl: true });
+    this.sessionNavigation.redirectToLogin();
   }
 }
