@@ -1,0 +1,23 @@
+{
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+https://{$MDD_MONITOR_INGEST_HOST} {
+	tls internal
+
+	@ingest {
+		method POST
+		path /api/v1/write /loki/api/v1/push
+	}
+	handle @ingest {
+		basic_auth {
+			import /run/secrets/ingest-users
+		}
+		reverse_proxy /api/v1/write prometheus:9090
+		reverse_proxy /loki/api/v1/push loki:3100
+	}
+	handle {
+		respond 404
+	}
+}

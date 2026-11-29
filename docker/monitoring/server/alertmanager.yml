@@ -1,0 +1,4 @@
+route:
+  receiver: console
+receivers:
+  - name: console

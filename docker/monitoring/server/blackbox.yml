@@ -1,0 +1,28 @@
+modules:
+  mdd_web:
+    prober: http
+    timeout: 6s
+    http:
+      method: GET
+      valid_status_codes: [200]
+      fail_if_not_ssl: true
+      follow_redirects: false
+      preferred_ip_protocol: ip4
+      tls_config:
+        ca_file: /etc/blackbox/target-ca.pem
+      fail_if_body_not_matches_regexp: ['<app-root[ >]']
+  mdd_api:
+    prober: http
+    timeout: 6s
+    http:
+      method: GET
+      valid_status_codes: [401]
+      fail_if_not_ssl: true
+      follow_redirects: false
+      preferred_ip_protocol: ip4
+      tls_config:
+        ca_file: /etc/blackbox/target-ca.pem
+      fail_if_header_not_matches:
+        - header: Content-Type
+          regexp: '^application/problem\+json'
+      fail_if_body_not_matches_regexp: ['"status"\s*:\s*401\b']
