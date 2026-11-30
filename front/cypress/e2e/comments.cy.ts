@@ -10,7 +10,7 @@ describe('Commentaires d’un article', () => {
     it(`permet à deux membres de relire le commentaire saisi au clavier sur ${format.name}`, () => {
       const writer = registerMember('publication');
       const commenter = registerMember('lecteur');
-      const text = 'On peut utiliser une interface.\n<em>Voici mon exemple.</em>';
+      const text = 'On peut utiliser une interface.\n\n<em>Voici mon exemple.</em>';
       const thread = () => cy.getByRole('region', { name: 'Commentaires' });
       const input = () => thread().getByRole('textbox', { name: 'Votre commentaire' });
       const submit = () => thread().getByRole('button', { name: 'Envoyer le commentaire' });
@@ -41,7 +41,7 @@ describe('Commentaires d’un article', () => {
       cy.press(SPACE);
       input().should('have.attr', 'aria-invalid', 'true');
       input().clear();
-      input().type(text.replace('\n', '{enter}'));
+      input().type(text.replaceAll('\n', '{enter}'));
       submit().focus();
       cy.press(SPACE);
       thread().getByRole('status', { native: false }).should('have.text', 'Commentaire publié.');

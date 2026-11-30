@@ -6,7 +6,7 @@ describe('Publication d’un article', () => {
     it(`publie, relit puis retrouve son article dans le fil sur ${format.name}`, () => {
       const author = registerMember('auteur');
       const headline = 'Pratiques de typage – ' + author.username;
-      const content = 'Voici un exemple de composant.\n<em>Ce texte reste littéral.</em>';
+      const content = 'Voici un exemple de composant.\n\n<em>Ce texte reste littéral.</em>';
       const { TAB, ENTER, SPACE } = Cypress.Keyboard.Keys;
 
       cy.viewport(format.width, format.height);
@@ -21,7 +21,7 @@ describe('Publication d’un article', () => {
       cy.getByRole('textbox', { name: 'Titre de l’article' }).should('be.focused').type(headline);
       cy.press(TAB);
       cy.getByRole('textbox', { name: 'Contenu de l’article' }).should('be.focused')
-        .type(content.replace('\n', '{enter}'));
+        .type(content.replaceAll('\n', '{enter}'));
       cy.screenshot(`${format.name}/creation`, { capture: 'viewport' });
       cy.press(TAB);
       cy.getByRole('button', { name: 'Créer' }).should('be.focused');
