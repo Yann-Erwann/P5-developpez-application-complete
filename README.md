@@ -172,7 +172,7 @@ Le client et l’API partagent la même origine HTTPS. Le client récupère un j
 
 ## Préparer le catalogue et le fil de recette
 
-Sur une **base de démonstration neuve**, créer deux comptes fictifs via le formulaire avec les noms `alice` et `bob` et les e-mails `alice@example.test` et `bob@example.test`. Le scénario Playwright du catalogue utilise un même mot de passe pour ces deux comptes de test. Depuis la racine du dépôt, ouvrir ensuite le client SQL du conteneur.
+Sur une **base de démonstration neuve**, créer deux comptes fictifs via le formulaire avec les noms `alice` et `bob` et les e-mails `alice@example.test` et `bob@example.test`. Chaque personne choisit son mot de passe pour cette démonstration manuelle. Depuis la racine du dépôt, ouvrir ensuite le client SQL du conteneur.
 
 ```bash
 docker compose -f docker/compose.yaml exec mysql sh -c 'export MYSQL_PWD="$(cat /run/secrets/mysql_app_password)"; exec mysql --default-character-set=utf8mb4 --protocol=TCP --host=127.0.0.1 --ssl-mode=REQUIRED --user=mdd --database=mdd'
@@ -243,7 +243,7 @@ mise exec -- npm run check:contract
 
 Les rapports de couverture sont disponibles après exécution dans `back/target/site/jacoco/index.html` et `front/coverage/front/index.html`.
 
-**CI GitHub Actions.** Le [workflow](.github/workflows/ci.yml) exécute les commandes ci-dessus sur les pull requests, sur les changements de `main` et à la demande. Les jobs `Backend verification` et `Frontend verification` conservent les rapports disponibles pendant 14 jours. Chacun échoue si la compilation ou les tests échouent, si son rapport de couverture manque ou si la couverture globale des lignes mesurées par son outil est inférieure à **70 %**. JaCoCo applique le seuil pendant `verify` et Jest pendant les tests avec `--coverage`. Le workflow de déploiement lance le parcours Playwright d’inscription et de connexion sur ordinateur et mobile à chaque PR. [Vérification du déploiement](.github/workflows/deployment.yml)
+**CI GitHub Actions.** Le [workflow](.github/workflows/ci.yml) exécute les commandes ci-dessus sur les pull requests, sur les changements de `main` et à la demande. Les jobs `Backend verification` et `Frontend verification` conservent les rapports disponibles pendant 14 jours. Chacun échoue si la compilation ou les tests échouent, si son rapport de couverture manque ou si la couverture globale des lignes mesurées par son outil est inférieure à **70 %**. JaCoCo applique le seuil pendant `verify` et Jest pendant les tests avec `--coverage`. Sur chaque PR, `Deployment verification` exécute les neuf scénarios Cypress en Chrome sur ordinateur et mobile, soit 18 essais sur la pile HTTPS de recette. Les captures disponibles sont conservées 14 jours dans l’artefact `browser-screenshots`. [Vérification du déploiement](.github/workflows/deployment.yml)
 
 La [règle de fusion de main](.github/rulesets/main-quality.json) exige que `Backend verification`, `Frontend verification` et `Deployment verification` réussissent sur une révision à jour, y compris pour une PR documentaire. Pour vérifier la règle active, consulter **Settings → Rules → Rulesets → MDD quality checks** ou lancer `gh api repos/{owner}/{repo}/rules/branches/main` depuis le dépôt. Une modification du fichier JSON doit aussi être appliquée dans GitHub.
 
@@ -254,19 +254,6 @@ La [règle de fusion de main](.github/rulesets/main-quality.json) exige que `Bac
 Chaque lundi, Dependabot recherche les nouvelles versions npm dans `front/`, Maven dans `back/` et les mises à jour des actions GitHub utilisées par les workflows. Il peut ouvrir deux PR de version à la fois par écosystème. Les paquets Angular et NgRx sont examinés ensemble pour vérifier leurs dépendances compatibles. Avant de fusionner une proposition, vérifier les contrôles de la PR et sa compatibilité avec les versions retenues pour la démonstration. [Configuration de Dependabot](.github/dependabot.yml) · [Décision de maintenance](adr/0007-maintenance-dependances.md)
 
 **Performance du fil.** Le test k6 du backend compare deux révisions déployées sur des bases neuves, avec 20 lecteurs authentifiés et 10 000 articles identiques. Il archive le débit, les latences, les erreurs et les plans MySQL des deux tris. La sonde facultative `k6/browser` mesure aussi le délai entre le clic de tri et le premier titre affiché dans Chrome pendant la charge. Prometheus et Grafana conservent les mesures. [Protocole navigateur](back/src/test/k6/README.md#mesurer-le-clic-de-tri-pendant-la-charge) · [Rejouer la mesure](back/src/test/k6/README.md) · [Afficher les courbes](back/src/test/k6/README.md#afficher-les-mesures-dans-grafana)
-
-**Parcours navigateur.** Utiliser les serveurs et une base Docker réservée à la recette. Le scénario d’inscription crée un compte fictif à chaque exécution sur ordinateur et mobile. Les scénarios du fil, du catalogue et du profil utilisent les comptes Alice et Bob. Celui du fil vérifie les deux ordres au clavier et les cartes visibles pour chaque compte. Le profil d’Alice affiche Java et celui de Bob affiche la liste vide. Le scénario d’édition crée son propre compte, sauvegarde deux identifiants et change le mot de passe avant de se reconnecter. Le scénario d’abonnement utilise un compte dédié, suit TypeScript au clavier, recharge la page, se désabonne depuis le profil et revient dans le catalogue. Le scénario de discussion fait commenter l’article par un second membre, recharge la page et vérifie que l’autre article reste vide. Un autre scénario intercepte la lecture du catalogue pour reproduire une erreur réseau suivie d’une liste vide. Depuis `front/`, saisir le mot de passe de recette et lancer Playwright. Les captures sont écrites dans `dist/e2e-results/`.
-
-```bash
-export MDD_E2E_ACCOUNT_A=alice MDD_E2E_ACCOUNT_B=bob@example.test
-read -rsp 'Mot de passe des comptes de recette : ' MDD_E2E_PASSWORD
-printf '\n'
-export MDD_E2E_PASSWORD
-mise exec -- npx playwright install chromium
-mise exec -- npx playwright test
-```
-
-Pour tester uniquement l’accueil et l’inscription sur une base de recette neuve, exécuter `mise exec -- npx playwright test e2e/registration.spec.ts` depuis `front/`. Ce scénario génère ses propres identifiants.
 
 ### Rejouer les parcours Cypress
 
@@ -281,7 +268,7 @@ Cypress exécute chacun des neuf scénarios dans Chrome aux formats 1 440 × 900
 | [Publication](front/cypress/e2e/articles.cy.ts) | Publier un article, le relire après rechargement et le retrouver dans le fil après abonnement au thème. |
 | [Discussion](front/cypress/e2e/comments.cy.ts) | Commenter au clavier depuis un deuxième compte, vérifier la persistance du texte pour les deux membres et l’absence de commentaire sur un autre article. |
 
-Démarrer une pile Compose réservée à la recette et préparer le certificat public de Caddy. La suite crée ses comptes et leurs abonnements. Le catalogue doit contenir Java et TypeScript et le thème Java doit contenir exactement « Java ancien » et « Java récent », dans cet ordre chronologique. Prévoir aussi un article TypeScript pour vérifier le filtrage. L’exemple de démonstration fournit ces données. [Jeu de données](#préparer-le-catalogue-et-le-fil-de-recette)
+Démarrer une pile Compose réservée à la recette et préparer le certificat public de Caddy. La suite crée ses comptes et leurs abonnements. Le catalogue doit contenir Java et TypeScript et le thème Java doit contenir exactement « Java ancien » et « Java récent », dans cet ordre chronologique. Prévoir aussi un article TypeScript pour vérifier le filtrage. L’exemple de démonstration fournit ces données. Le contrôle de déploiement les prépare sur sa propre base. [Jeu de données](#préparer-le-catalogue-et-le-fil-de-recette) · [Workflow de déploiement](.github/workflows/deployment.yml)
 
 Avec Chrome installé, exécuter depuis la racine du dépôt les commandes suivantes. La copie temporaire reçoit les dépendances et les captures de cet essai.
 

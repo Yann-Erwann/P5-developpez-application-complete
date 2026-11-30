@@ -23,7 +23,6 @@ jobs:
       COMPOSE_PROJECT_NAME: mdd-acceptance
       MDD_MYSQL_PORT: "0"
       MDD_E2E_BASE_URL: https://localhost:8443
-      MDD_E2E_CHROMIUM: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,19 +103,60 @@ jobs:
             echo "A session value appeared in the service logs" >&2
             exit 1
           fi
+      - name: Prepare the browser acceptance catalogue
+        shell: bash
+        run: |
+          set -eu -o pipefail
+          umask 077
+          cookies=$(mktemp "$RUNNER_TEMP/mdd-catalogue.XXXXXXXX")
+          api() { curl --fail --silent --show-error --max-time 10 --cacert "$RUNNER_TEMP/mdd-ca.crt" -b "$cookies" -c "$cookies" "$@"; }
+          token=$(api "$MDD_E2E_BASE_URL/api/csrf" | python3 -c 'import json, sys; print(json.load(sys.stdin)["token"])')
+          password="Aa9!$(openssl rand -hex 24)"
+          printf '{"username":"e2e-fixture","email":"e2e-fixture@example.test","password":"%s"}' "$password" |
+            api -H "X-CSRF-TOKEN: $token" -H 'Content-Type: application/json' --data-binary @- "$MDD_E2E_BASE_URL/api/users" >/dev/null
+
+          docker compose -f docker/compose.yaml exec -T mysql sh -ec \
+            'MYSQL_PWD="$(cat "$MYSQL_PASSWORD_FILE")" exec mysql --default-character-set=utf8mb4 -umdd mdd' <<'SQL'
+          START TRANSACTION;
+          SET @author = (SELECT id FROM mdd_account WHERE username = 'e2e-fixture');
+          INSERT INTO mdd_topic (name, description) VALUES ('Java', 'Échanges autour du langage Java.');
+          SET @java = LAST_INSERT_ID();
+          INSERT INTO mdd_topic (name, description) VALUES ('TypeScript', 'Partager ses pratiques de typage.');
+          SET @typescript = LAST_INSERT_ID();
+          INSERT INTO mdd_article (topic_id, author_id, title, body, created_at) VALUES
+            (@java, @author, 'Java ancien', 'Une première discussion sur les interfaces.', '2026-10-01 12:00:00'),
+            (@java, @author, 'Java récent', 'Un retour sur les tests de domaine.', '2026-11-01 12:00:00'),
+            (@typescript, @author, 'Types utilitaires', 'Comparer deux types.', '2026-11-02 12:00:00');
+          COMMIT;
+          SQL
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5
         with:
           version: 2026.10.8
           install: false
-      - name: Register and sign in from Angular on desktop and mobile
+      - name: Prepare the browser tests
         run: |
           mkdir "$RUNNER_TEMP/mdd-browser"
-          cp -r front/e2e front/playwright.config.ts front/package.json front/package-lock.json front/mise.toml "$RUNNER_TEMP/mdd-browser/"
+          cp -r front/cypress front/cypress.config.ts \
+            front/tsconfig.json front/package.json front/package-lock.json front/mise.toml "$RUNNER_TEMP/mdd-browser/"
           cd "$RUNNER_TEMP/mdd-browser"
           mise trust mise.toml
           mise install
           mise exec -- npm ci --no-audit
-          mise exec -- npx --no-install playwright test e2e/registration.spec.ts
+      - name: Verify all desktop and mobile journeys with Cypress
+        id: cypress
+        working-directory: ${{ runner.temp }}/mdd-browser
+        env:
+          MDD_E2E_CA_CERT: ${{ runner.temp }}/mdd-ca.crt
+          NODE_EXTRA_CA_CERTS: ${{ runner.temp }}/mdd-ca.crt
+        run: mise exec -- npm run e2e:cypress -- --browser chrome
+      - name: Upload browser screenshots
+        if: ${{ !cancelled() && (steps.cypress.outcome == 'success' || steps.cypress.outcome == 'failure') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: browser-screenshots
+          path: ${{ runner.temp }}/mdd-browser/dist/cypress/screenshots/**/*.png
+          if-no-files-found: error
+          retention-days: 14
       - name: Restore a member's feed into a new database
         shell: bash
         run: |

@@ -33,7 +33,6 @@
     "@angular/build": "21.2.31",
     "@angular/cli": "21.2.31",
     "@angular/compiler-cli": "21.2.26",
-    "@playwright/test": "1.65.1",
     "@types/jest": "30.0.0",
     "@types/node": "22.20.7",
     "cypress": "16.4.0",
