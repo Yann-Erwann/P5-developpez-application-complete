@@ -26,7 +26,7 @@ describe('ArticleCommentsComponent', () => {
     for (const invalid of ['   ', '😀'.repeat(10_001)]) {
       thread.body.setValue(invalid);
       thread.send();
-      expect(thread.body.invalid).toBeTrue();
+      expect(thread.body.invalid).toBe(true);
       http.expectNone('/api/csrf');
     }
     thread.body.setValue('  <em>Bonjour</em>  ');
@@ -51,12 +51,12 @@ describe('ArticleCommentsComponent', () => {
     http.expectOne('/api/csrf').flush({ token: 'token' });
     http.expectOne('/api/articles/12/comments').flush({}, { status: 403, statusText: 'Forbidden' });
     expect(thread.body.value).toBe('Mon texte');
-    expect(thread.sending()).toBeFalse();
+    expect(thread.sending()).toBe(false);
     thread.send();
     const token = http.expectOne('/api/csrf');
     fixture.componentRef.setInput('article', { ...article, id: 13 });
     fixture.detectChanges();
-    expect(token.cancelled).toBeTrue();
+    expect(token.cancelled).toBe(true);
     expect(thread.body.value).toBe('');
     http.expectNone('/api/articles/13/comments');
   });
@@ -79,8 +79,8 @@ describe('ArticleCommentsComponent', () => {
 
   it('notifies the detail page if the article or session disappeared', () => {
     const thread = fixture.componentInstance;
-    const missing = spyOn(thread.articleMissing, 'emit');
-    const expired = spyOn(thread.sessionExpired, 'emit');
+    const missing = jest.spyOn(thread.articleMissing, 'emit').mockReturnValue(undefined);
+    const expired = jest.spyOn(thread.sessionExpired, 'emit').mockReturnValue(undefined);
     for (const status of [404, 401]) {
       thread.body.setValue('Texte');
       thread.send();

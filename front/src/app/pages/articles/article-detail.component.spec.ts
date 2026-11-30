@@ -13,13 +13,14 @@ describe('ArticleDetailComponent', () => {
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: '2' })) } }],
     }).compileComponents();
-    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const http = TestBed.inject(HttpTestingController);
     TestBed.inject(SessionStore).setStatus('authenticated');
     TestBed.createComponent(ArticleDetailComponent);
     http.expectOne('/api/articles/2').flush({}, { status: 401, statusText: 'Unauthorized' });
     expect(TestBed.inject(SessionStore).status()).toBe('anonymous');
-    expect(navigate).toHaveBeenCalledOnceWith('/login', { replaceUrl: true });
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith('/login', { replaceUrl: true });
     http.verify();
   });
 
@@ -33,7 +34,7 @@ describe('ArticleDetailComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     const stale = http.expectOne('/api/articles/1');
     params.next(convertToParamMap({ id: '2' }));
-    expect(stale.cancelled).toBeTrue();
+    expect(stale.cancelled).toBe(true);
     http.expectOne('/api/articles/2').flush({}, { status: 503, statusText: 'Unavailable' });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeTruthy();

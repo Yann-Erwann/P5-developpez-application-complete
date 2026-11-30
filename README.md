@@ -220,11 +220,12 @@ Les tests HTTP valident chaque réponse reçue de Spring contre [le contrat Open
 
 Si le processus Java ne peut pas ouvrir le socket Docker, la suite accepte aussi un conteneur MySQL jetable démarré avec la CLI Docker. Dans ce cas, exporter son URL JDBC dans `MDD_TEST_MYSQL_URL`, son utilisateur dans `MDD_TEST_MYSQL_USERNAME` et son mot de passe dans `MDD_TEST_MYSQL_PASSWORD`. Utiliser un conteneur distinct avec un schéma vide réservé aux tests. Le volume de démonstration reste dédié aux données MDD.
 
-**Frontend.** Depuis `front/`, construire la version de production puis exécuter Jasmine avec Chrome ou Chromium. Définir `CHROME_BIN` si son exécutable n’est pas détecté.
+**Frontend.** Depuis `front/`, installer les dépendances du lockfile, construire la version de production puis exécuter les tests unitaires Angular avec Jest. Les tests de composants utilisent le DOM simulé de jsdom. Le rapport `coverage/front/index.html` mesure les fichiers TypeScript de `src/app` hors tests, y compris ceux que la suite ne charge pas.
 
 ```bash
+mise exec -- npm ci
 mise exec -- npm run build
-mise exec -- npm test -- --watch=false --browsers=ChromeHeadless --code-coverage
+mise exec -- npm test -- --ci --run-in-band --coverage
 ```
 
 **Validation OpenAPI.** Le job obligatoire `Backend verification` valide le document, ses références et ses exemples. Sur chaque PR, il compare aussi le contrat fusionnable à la révision exacte de la branche cible. Un changement incompatible signalé au niveau avertissement ou erreur bloque la fusion. Pour reproduire les vérifications depuis la racine avec oasdiff 1.41.0 et une référence `origin/main` à jour, lancer les commandes suivantes.
@@ -242,7 +243,7 @@ mise exec -- npm run check:contract
 
 Les rapports de couverture sont disponibles après exécution dans `back/target/site/jacoco/index.html` et `front/coverage/front/index.html`.
 
-**CI GitHub Actions.** Le [workflow](.github/workflows/ci.yml) exécute les commandes ci-dessus sur les pull requests, sur les changements de `main` et à la demande. Les jobs `Backend verification` et `Frontend verification` conservent les rapports disponibles pendant 14 jours. Chacun échoue si la compilation ou les tests échouent, si son rapport de couverture manque ou si la couverture globale des lignes mesurées par son outil est inférieure à **70 %**. JaCoCo applique le seuil pendant `verify` et Karma pendant les tests avec `--code-coverage`. Le workflow de déploiement lance le parcours Playwright d’inscription et de connexion sur ordinateur et mobile à chaque PR. [Vérification du déploiement](.github/workflows/deployment.yml)
+**CI GitHub Actions.** Le [workflow](.github/workflows/ci.yml) exécute les commandes ci-dessus sur les pull requests, sur les changements de `main` et à la demande. Les jobs `Backend verification` et `Frontend verification` conservent les rapports disponibles pendant 14 jours. Chacun échoue si la compilation ou les tests échouent, si son rapport de couverture manque ou si la couverture globale des lignes mesurées par son outil est inférieure à **70 %**. JaCoCo applique le seuil pendant `verify` et Jest pendant les tests avec `--coverage`. Le workflow de déploiement lance le parcours Playwright d’inscription et de connexion sur ordinateur et mobile à chaque PR. [Vérification du déploiement](.github/workflows/deployment.yml)
 
 La [règle de fusion de main](.github/rulesets/main-quality.json) exige que `Backend verification`, `Frontend verification` et `Deployment verification` réussissent sur une révision à jour, y compris pour une PR documentaire. Pour vérifier la règle active, consulter **Settings → Rules → Rulesets → MDD quality checks** ou lancer `gh api repos/{owner}/{repo}/rules/branches/main` depuis le dépôt. Une modification du fichier JSON doit aussi être appliquée dans GitHub.
 

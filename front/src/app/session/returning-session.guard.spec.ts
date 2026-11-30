@@ -34,7 +34,7 @@ describe('returningSessionGuard', () => {
   it('shows the login form when the server reports that the session expired', async () => {
     const pending = checkFreshSession();
     http.expectOne('/api/me').flush({}, { status: 401, statusText: 'Unauthorized' });
-    expect(await pending).toBeTrue();
+    expect(await pending).toBe(true);
     expect(TestBed.inject(SessionStore).status()).toBe('anonymous');
   });
 });

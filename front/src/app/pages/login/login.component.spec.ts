@@ -8,7 +8,7 @@ import { LoginComponent } from './login.component';
 describe('LoginComponent', () => {
   let fixture: ComponentFixture<LoginComponent>;
   let http: HttpTestingController;
-  let navigate: jasmine.Spy;
+  let router: Router;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -16,7 +16,8 @@ describe('LoginComponent', () => {
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
-    navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    router = TestBed.inject(Router);
+    jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     fixture = TestBed.createComponent(LoginComponent);
     fixture.detectChanges();
   });
@@ -42,8 +43,9 @@ describe('LoginComponent', () => {
     login.flush(null, { status: 204, statusText: 'No Content' });
     http.expectOne('/api/csrf').flush({ token: 'session-token' });
     expect(TestBed.inject(SessionStore).status()).toBe('authenticated');
-    expect(navigate).toHaveBeenCalledOnceWith('/feed', { replaceUrl: true });
-    expect(page.busy()).toBeFalse();
+    expect(router.navigateByUrl).toHaveBeenCalledTimes(1);
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/feed', { replaceUrl: true });
+    expect(page.busy()).toBe(false);
   });
 
   it('displays a generic error and allows another attempt on 401', () => {
@@ -54,7 +56,7 @@ describe('LoginComponent', () => {
     http.expectOne('/api/session').flush({}, { status: 401, statusText: 'Unauthorized' });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('incorrect');
-    expect(page.busy()).toBeFalse();
-    expect(navigate).not.toHaveBeenCalled();
+    expect(page.busy()).toBe(false);
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 });

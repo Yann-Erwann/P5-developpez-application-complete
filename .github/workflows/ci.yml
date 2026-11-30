@@ -95,11 +95,9 @@ jobs:
         run: mise exec -- npm run check:contract
       - name: Build frontend
         run: mise exec -- npm run build
-      - name: Run frontend tests and coverage
-        env:
-          CHROME_BIN: /usr/bin/google-chrome
+      - name: Run Jest tests and coverage
         run: |
-          mise exec -- npm test -- --watch=false --browsers=ChromeHeadless --code-coverage
+          mise exec -- npm test -- --ci --run-in-band --coverage
           test -s coverage/front/index.html
       - name: Upload frontend coverage
         if: ${{ always() }}

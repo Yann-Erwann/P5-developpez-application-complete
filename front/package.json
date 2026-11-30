@@ -27,23 +27,25 @@
     "zone.js": "~0.15.1"
   },
   "devDependencies": {
+    "@angular-builders/jest": "21.0.4",
     "@angular/build": "21.2.31",
     "@angular/cli": "21.2.31",
     "@angular/compiler-cli": "21.2.26",
     "@playwright/test": "1.65.1",
-    "@types/jasmine": "~4.0.0",
+    "@types/jest": "30.0.0",
     "@types/node": "22.20.7",
-    "jasmine-core": "~4.2.0",
-    "karma": "~6.4.0",
-    "karma-chrome-launcher": "~3.1.0",
-    "karma-coverage": "~2.2.0",
-    "karma-jasmine": "~5.1.0",
-    "karma-jasmine-html-reporter": "~2.0.0",
+    "jest": "30.5.2",
     "openapi-typescript": "7.13.0",
     "typescript": "5.9.3"
   },
   "overrides": {
     "glob@13": "14.0.6",
-    "minimatch@10": "11.0.9"
+    "minimatch@10": "11.0.9",
+    "test-exclude": {
+      "glob": "14.0.6"
+    },
+    "sockjs": {
+      "uuid": "11.1.1"
+    }
   }
 }

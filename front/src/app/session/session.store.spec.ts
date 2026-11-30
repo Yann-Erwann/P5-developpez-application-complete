@@ -14,7 +14,7 @@ describe('SessionStore', () => {
     http.expectOne('/api/session').flush(null, { status: 204, statusText: 'No Content' });
     http.expectOne('/api/csrf').flush({ token: 'after-login' });
 
-    const rejected = jasmine.createSpy('rejected');
+    const rejected = jest.fn();
     session.logout().subscribe({ error: rejected });
     const expired = http.expectOne({ method: 'DELETE', url: '/api/session' });
     expect(expired.request.headers.get('X-CSRF-TOKEN')).toBe('after-login');
