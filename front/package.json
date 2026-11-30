@@ -7,7 +7,9 @@
     "build": "ng build",
     "check:contract": "openapi-typescript ../back/openapi.yaml -o out-tsc/openapi/types.d.ts && tsc -p tsconfig.contract.json",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "e2e:registration:cypress": "npm run e2e:cypress -- --spec cypress/e2e/registration.cy.ts",
+    "e2e:cypress": "tsc -p cypress/tsconfig.json && cypress run"
   },
   "private": true,
   "dependencies": {
@@ -34,6 +36,7 @@
     "@playwright/test": "1.65.1",
     "@types/jest": "30.0.0",
     "@types/node": "22.20.7",
+    "cypress": "16.4.0",
     "jest": "30.5.2",
     "openapi-typescript": "7.13.0",
     "typescript": "5.9.3"

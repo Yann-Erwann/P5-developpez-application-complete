@@ -16,7 +16,7 @@ ENTRYPOINT ["java", "-jar", "/opt/mdd/app.jar"]
 FROM node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS web-build
 WORKDIR /build
 COPY front/package.json front/package-lock.json ./
-RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+RUN --mount=type=cache,target=/root/.npm CYPRESS_INSTALL_BINARY=0 npm ci --no-audit --no-fund
 COPY front/angular.json front/tsconfig.json front/tsconfig.app.json ./
 COPY front/src/ src/
 RUN npm run build -- --configuration production

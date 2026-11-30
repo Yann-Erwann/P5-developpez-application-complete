@@ -141,7 +141,7 @@ Dans **Articles**, choisir **Créer un article**. Sélectionner un thème du cat
 
 Un membre peut publier dans un thème avant de s’y abonner. Pour retrouver ensuite l’article dans son fil, suivre ce thème. Le titre dans le fil ouvre le détail. Les membres connectés peuvent aussi l’ouvrir directement par son adresse. Les commentaires y figurent dans l’ordre de publication, par pages de 20. Les boutons sous la discussion permettent de changer de page en conservant un brouillon.
 
-Sous **Commentaires**, saisir le texte puis choisir **Envoyer le commentaire** (l’icône en forme d’avion en papier). Chaque commentaire accepte jusqu’à 10 000 caractères et appartient à l’article ouvert. Un membre peut envoyer dix commentaires par minute, tous articles confondus. Le nom du membre connecté et la date de publication apparaissent automatiquement. Au clavier, la touche Tab mène du champ au bouton et Entrée envoie le commentaire. [Contrat HTTP](back/openapi.yaml)
+Sous **Commentaires**, saisir le texte puis choisir **Envoyer le commentaire** (l’icône en forme d’avion en papier). Chaque commentaire accepte jusqu’à 10 000 caractères et appartient à l’article ouvert. Un membre peut envoyer dix commentaires par minute, tous articles confondus. Le nom du membre connecté et la date de publication apparaissent automatiquement. Au clavier, appuyer sur Tab pour atteindre le bouton, puis sur Entrée ou Espace pour envoyer le commentaire. [Contrat HTTP](back/openapi.yaml)
 
 ### Qui voit mon e-mail et comment me déconnecter ?
 
@@ -267,5 +267,37 @@ mise exec -- npx playwright test
 ```
 
 Pour tester uniquement l’accueil et l’inscription sur une base de recette neuve, exécuter `mise exec -- npx playwright test e2e/registration.spec.ts` depuis `front/`. Ce scénario génère ses propres identifiants.
+
+### Rejouer les parcours Cypress
+
+Cypress exécute chacun des neuf scénarios dans Chrome aux formats 1 440 × 900 et 390 × 844 pixels. Ils utilisent l’interface Angular, Caddy, l’API Spring et MySQL. Un scénario intercepte `GET /api/topics` pour afficher une erreur, réessayer et afficher un catalogue vide.
+
+| Parcours | Comportement contrôlé |
+| --- | --- |
+| [Inscription et connexion](front/cypress/e2e/registration.cy.ts) | Créer un compte au clavier, vérifier la confirmation, le refus d’un doublon et l’accès au fil. |
+| [Catalogue et abonnements](front/cypress/e2e/topics.cy.ts) | Comparer les thèmes de deux comptes et leurs sessions, réessayer après une panne, puis suivre un thème au clavier et le quitter depuis le profil. Trois scénarios. |
+| [Profil](front/cypress/e2e/profile.cy.ts) | Vérifier les informations et les abonnements de deux membres, puis modifier les identifiants et le mot de passe d’un compte et s’y reconnecter. Deux scénarios. |
+| [Fil personnel](front/cypress/e2e/feed.cy.ts) | Vérifier les deux ordres de tri au clavier, la disposition des cartes et le fil vide d’un lecteur sans abonnement. |
+| [Publication](front/cypress/e2e/articles.cy.ts) | Publier un article, le relire après rechargement et le retrouver dans le fil après abonnement au thème. |
+| [Discussion](front/cypress/e2e/comments.cy.ts) | Commenter au clavier depuis un deuxième compte, vérifier la persistance du texte pour les deux membres et l’absence de commentaire sur un autre article. |
+
+Démarrer une pile Compose réservée à la recette et préparer le certificat public de Caddy. La suite crée ses comptes et leurs abonnements. Le catalogue doit contenir Java et TypeScript et le thème Java doit contenir exactement « Java ancien » et « Java récent », dans cet ordre chronologique. Prévoir aussi un article TypeScript pour vérifier le filtrage. L’exemple de démonstration fournit ces données. [Jeu de données](#préparer-le-catalogue-et-le-fil-de-recette)
+
+Avec Chrome installé, exécuter depuis la racine du dépôt les commandes suivantes. La copie temporaire reçoit les dépendances et les captures de cet essai.
+
+```bash
+export MDD_E2E_BASE_URL="https://localhost:${MDD_HTTPS_PORT:-8443}"
+export MDD_E2E_CA_CERT="${MDD_MYSQL_SECRETS_DIR:-$HOME/.config/mdd/mysql}/mdd-local-ca.crt"
+export NODE_EXTRA_CA_CERTS="$MDD_E2E_CA_CERT"
+recette=$(mktemp -d)
+cp -R front/cypress front/cypress.config.ts front/package.json front/package-lock.json front/mise.toml front/tsconfig.json "$recette/"
+cd "$recette"
+mise trust mise.toml
+mise install
+mise exec -- npm ci
+mise exec -- npm run e2e:cypress -- --browser chrome
+```
+
+Pour cibler l’inscription et la connexion dans cette copie, exécuter `mise exec -- npm run e2e:registration:cypress -- --browser chrome`. Les captures de la dernière exécution sont disponibles dans `dist/cypress/screenshots/`.
 
 **Recette HTTP avec Postman.** Importer la collection, régler `baseUrl` sur l’origine HTTPS de la démonstration et saisir les identifiants fictifs dans des variables locales. Garder le gestionnaire de cookies actif. Après chaque `GET /api/csrf`, copier le champ `token` dans la valeur locale de `csrfToken` avant la prochaine écriture. Pour tester l’abonnement, copier dans `topicId` l’identifiant d’un thème initialement non suivi, par exemple TypeScript dans le jeu de recette. Les treize requêtes vérifient aussi que `PUT /api/me/subscriptions/{topicId}` ajoute le thème aux abonnements et que `DELETE` rétablit la liste initiale. Les deux écritures répondent 204, y compris en cas de répétition. [Collection Postman](back/postman/catalogue.postman_collection.json) · [Contrat OpenAPI](back/openapi.yaml) · [Conventions de contribution](CONTRIBUTING.md)

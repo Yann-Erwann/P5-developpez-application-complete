@@ -90,6 +90,8 @@ jobs:
           mise trust mise.toml
           mise install
       - name: Install frontend dependencies
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
         run: mise exec -- npm ci
       - name: Check Angular client types against OpenAPI
         run: mise exec -- npm run check:contract
