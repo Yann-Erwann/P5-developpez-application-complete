@@ -82,7 +82,7 @@ Depuis la racine du dépôt, démarrer la pile d’observation avant de lancer k
 docker compose -f back/src/test/k6/observability/compose.yaml up -d --wait
 ```
 
-Dans le shell du passage, après avoir préparé la base avec Maven, remplacer le lancement k6 du bloc précédent par celui-ci. Pour inclure le CPU et MySQL, lancer d’abord la [collecte de diagnostic](#collecter-le-cpu-et-les-requêtes-sql-du-banc). En mode VU constants, lancer aussi le [bloc Playwright](#mesurer-le-clic-de-tri-pendant-la-charge) pour mesurer le navigateur. La sortie OpenTelemetry envoie les échantillons en HTTP directement à Prometheus pendant le test. k6 produit toujours `results/metrics.json` avec ses seuils habituels et publie les mêmes valeurs de synthèse à la fin. [Sortie OpenTelemetry de k6](https://grafana.com/docs/k6/latest/results-output/real-time/opentelemetry/) · [Récepteur OpenTelemetry de Prometheus](https://prometheus.io/docs/guides/opentelemetry/)
+Dans le shell du passage, après avoir préparé la base avec Maven, remplacer le lancement k6 du bloc précédent par celui-ci. Pour inclure le CPU et MySQL, lancer d’abord la [collecte de diagnostic](#collecter-le-cpu-et-les-requêtes-sql-du-banc). En mode VU constants, lancer aussi la [sonde k6/browser](#mesurer-le-clic-de-tri-pendant-la-charge) pour mesurer le navigateur. La sortie OpenTelemetry envoie les échantillons en HTTP directement à Prometheus pendant le test. k6 produit toujours `results/metrics.json` avec ses seuils habituels et publie les mêmes valeurs de synthèse à la fin. [Sortie OpenTelemetry de k6](https://grafana.com/docs/k6/latest/results-output/real-time/opentelemetry/) · [Récepteur OpenTelemetry de Prometheus](https://prometheus.io/docs/guides/opentelemetry/)
 
 Le mode habituel utilise des VU constants. Pour un essai de capacité à 200 puis 280 itérations/s, définir `export MDD_BENCH_RATES=200,280` et `export MDD_BENCH_STAGE_SECONDS=120`. Après l’échauffement, chaque palier dure deux minutes et comprend 115 s de mesure stable. La durée minimale configurable d’un palier est de 25 s. Ajuster les débits demandés et le nombre de VU au poste. Une itération lance une lecture. En mode débit imposé, k6 préalloue autant de VU que le plafond, selon le nombre de lecteurs de la fixture.
 
@@ -235,93 +235,126 @@ Pour un essai avec quota CPU, consulter dans Prometheus `mdd_bench_container_cpu
 
 ### Mesurer le clic de tri pendant la charge
 
-Après la préparation de la base, installer Playwright et Chromium dans le contexte de la copie isolée. La commande reprend la connexion, les libellés des boutons et la vérification du premier titre du [parcours Playwright](../../../../front/e2e/feed.spec.ts) avec les titres de la fixture k6.
+La sonde facultative utilise le module navigateur de la version de k6 épinglée et un Chrome ou Chromium installé sur le poste. Si k6 ne détecte pas son emplacement, définir `K6_BROWSER_EXECUTABLE_PATH` avec le chemin absolu de l’exécutable. [Module k6/browser](https://grafana.com/docs/k6/latest/javascript-api/k6-browser/)
 
-```bash
-(cd "$MDD_BENCH_DIR/source/front" && mise install && mise exec -- npm ci && mise exec -- npx playwright install chromium)
-```
-
-Lancer ce bloc, puis démarrer immédiatement le bloc k6 avec OpenTelemetry ci-dessus. Playwright ouvre une session distincte sur `reader1`, attend que k6 publie sa première mesure de charge et alterne les deux tris. Chaque point part du clic et s’arrête quand Playwright constate que le premier titre attendu est visible. Consulter la mesure `k6_feed_browser_sort_ms` dans Prometheus avec l’identifiant du passage. Garder le même mode navigateur pour comparer des révisions, car Chromium partage le poste avec la charge k6.
+Après la préparation de la base, lancer ce bloc puis le bloc k6 avec OpenTelemetry ci-dessus. La sonde ouvre une session distincte sur `reader1` et attend le début du scénario à 20 utilisateurs constants. Son processus publie uniquement les durées de tri. Chaque point mesure le temps entre l’événement de clic et la première frame où le titre attendu est visible. Chromium partage le poste avec le générateur. Pour comparer des révisions, conserver la même sonde, la même version du navigateur et les mêmes dimensions.
 
 ```bash
 (
-  cd "$MDD_BENCH_DIR/source/front"
+  cd "$client_root/back/src/test/k6"
   MDD_BENCH_TEST_ID="$testid" MDD_K6_PROMETHEUS_PORT="${MDD_K6_PROMETHEUS_PORT:-9090}" \
-    mise exec -- node --input-type=module <<'JS'
-import { readFile } from 'node:fs/promises';
-import { setTimeout as pause } from 'node:timers/promises';
-import { chromium } from 'playwright';
+    mise exec -- k6 run --address='' - <<'JS'
+import { sleep } from 'k6';
+import { browser } from 'k6/browser';
+import http from 'k6/http';
+import { Rate } from 'k6/metrics';
 
-const testid = process.env.MDD_BENCH_TEST_ID;
-const prometheus = `http://127.0.0.1:${process.env.MDD_K6_PROMETHEUS_PORT}`;
-const password = (await readFile(`${process.env.MDD_BENCH_DIR}/secrets/reader-password`, 'utf8')).trim();
-const browser = await chromium.launch({ executablePath: process.env.MDD_E2E_CHROMIUM });
-try {
-  const page = await browser.newPage({
-    baseURL: `https://localhost:${process.env.MDD_BENCH_HTTPS_PORT}`,
-    ignoreHTTPSErrors: true,
-    viewport: { width: 1440, height: 900 },
+export const options = {
+  scenarios: { probe: {
+    executor: 'shared-iterations', vus: 1, iterations: 1, maxDuration: '3m',
+    options: { browser: { type: 'chromium' } },
+  } },
+  thresholds: { probe_completed: ['rate==1'] },
+};
+
+const completed = new Rate('probe_completed');
+const testid = __ENV.MDD_BENCH_TEST_ID;
+const prometheus = `http://127.0.0.1:${__ENV.MDD_K6_PROMETHEUS_PORT}`;
+const password = open(`${__ENV.MDD_BENCH_DIR}/secrets/reader-password`).trim();
+
+function waitForLoad() {
+  const query = `k6_feed_phase_start_ms{testid=${JSON.stringify(testid)},scenario="feed"} > 0`;
+  const deadline = Date.now() + 60000;
+  while (Date.now() < deadline) {
+    const response = http.get(`${prometheus}/api/v1/query?query=${encodeURIComponent(query)}`, { timeout: '3s' });
+    if (response.status !== 200) throw new Error(`Lecture Prometheus : HTTP ${response.status}`);
+    const point = response.json().data.result[0];
+    if (point) {
+      const start = Number(point.value[1]);
+      if (!(Date.now() - start < 45000)) throw new Error('Charge k6 trop avancée');
+      return start + 50000;
+    }
+    sleep(1);
+  }
+  throw new Error('Début du scénario feed introuvable');
+}
+
+function publish(order, duration) {
+  const dataPoints = [{
+    asDouble: duration,
+    timeUnixNano: `${Date.now()}000000`,
+    attributes: Object.entries({ testid, order }).map(([key, stringValue]) => ({ key, value: { stringValue } })),
+  }];
+  const scopeMetrics = [{ metrics: [{ name: 'k6_feed_browser_sort_ms', gauge: { dataPoints } }] }];
+  const response = http.post(`${prometheus}/api/v1/otlp/v1/metrics`, JSON.stringify({ resourceMetrics: [{ scopeMetrics }] }), {
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, timeout: '3s',
   });
-  page.setDefaultTimeout(5000);
-  await page.goto('/feed');
-  await page.waitForURL('**/login');
-  await page.getByLabel('E-mail ou nom d’utilisateur').fill('reader1');
-  await page.getByLabel('Mot de passe', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Se connecter' }).press('Enter');
-  await page.waitForURL('**/feed');
-  const firstArticle = page.getByRole('article').first();
-  await firstArticle.getByRole('heading', { name: 'Article 10000', exact: true }).waitFor();
-
-  const query = `k6_feed_elapsed_ms{testid="${testid}",scenario="feed"} > 0`;
-  const waitUntil = performance.now() + 30000;
-  let elapsed;
-  while (performance.now() < waitUntil) {
-    const response = await fetch(`${prometheus}/api/v1/query?${new URLSearchParams({ query })}`);
-    if (!response.ok) throw new Error(`Lecture Prometheus : HTTP ${response.status}`);
-    const { data } = await response.json();
-    if (data.result.length) { elapsed = Number(data.result[0].value[1]); break; }
-    await pause(1000);
+  if (response.status !== 200 || (response.body && Number(response.json().partialSuccess?.rejectedDataPoints) > 0)) {
+    throw new Error(`Envoi de la durée de tri refusé (HTTP ${response.status})`);
   }
-  if (!(elapsed < 45000)) throw new Error('Charge k6 introuvable ou déjà trop avancée');
+}
 
-  const sampleUntil = performance.now() + 50000 - elapsed;
-  const sorts = [
-    ['asc', 'Trier du plus ancien au plus récent', 'Article 1'],
-    ['desc', 'Trier du plus récent au plus ancien', 'Article 10000'],
-  ];
-  for (let sample = 0; performance.now() < sampleUntil; sample++) {
-    const [order, action, title] = sorts[sample % sorts.length];
-    const button = page.getByRole('button', { name: action });
-    await button.evaluate(element => {
-      window.mddSortClick = new Promise(resolve => {
-        element.addEventListener('click', () => resolve(performance.now()), { once: true, capture: true });
-      });
-    });
-    await button.click();
-    await firstArticle.getByRole('heading', { name: title, exact: true }).waitFor();
-    const asDouble = await page.evaluate(async () => performance.now() - await window.mddSortClick);
-    const dataPoints = [{
-      asDouble,
-      timeUnixNano: `${Date.now()}000000`,
-      attributes: Object.entries({ testid, order }).map(([key, stringValue]) => ({ key, value: { stringValue } })),
-    }];
-    const scopeMetrics = [{ metrics: [{ name: 'k6_feed_browser_sort_ms', gauge: { dataPoints } }] }];
-    const response = await fetch(`${prometheus}/api/v1/otlp/v1/metrics`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ resourceMetrics: [{ scopeMetrics }] }),
-      signal: AbortSignal.timeout(3000),
-    });
-    if (!response.ok) throw new Error(`Envoi de la durée de tri : HTTP ${response.status}`);
-    console.log(`${order} : ${asDouble.toFixed(1)} ms`);
-    await pause(3000);
+// Les deux horodatages sont pris sur l’horloge de la page, pendant le clic et le rendu.
+async function measure(page, action, title) {
+  const button = page.getByRole('button', { name: action, exact: true });
+  await page.evaluate(({ action, title }) => {
+    window.mddSortMs = null;
+    const target = document.querySelector(`button[aria-label="${action}"]`);
+    target.addEventListener('click', () => {
+      const start = performance.now();
+      function onFrame() {
+        const heading = document.querySelector('article h2');
+        if (heading?.textContent.trim() === title && heading.checkVisibility()) {
+          window.mddSortMs = performance.now() - start;
+        } else if (performance.now() - start < 5000) {
+          requestAnimationFrame(onFrame);
+        }
+      }
+      requestAnimationFrame(onFrame);
+    }, { once: true, capture: true });
+  }, { action, title });
+  await button.click();
+  await page.waitForFunction(() => Number.isFinite(window.mddSortMs), null, { timeout: 5000 });
+  return page.evaluate(() => window.mddSortMs);
+}
+
+export default async function () {
+  let page;
+  let success = false;
+  try {
+    page = await browser.newPage({ viewport: { width: 1440, height: 900 }, ignoreHTTPSErrors: true });
+    page.setDefaultTimeout(5000);
+    await page.goto(`https://localhost:${__ENV.MDD_BENCH_HTTPS_PORT}/feed`);
+    await page.getByLabel('E-mail ou nom d’utilisateur').fill('reader1');
+    await page.getByLabel('Mot de passe', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await page.waitForFunction(() => document.querySelector('article h2')?.textContent.trim() === 'Article 10000');
+    const until = waitForLoad();
+    const sorts = [
+      ['asc', 'Trier du plus ancien au plus récent', 'Article 1'],
+      ['desc', 'Trier du plus récent au plus ancien', 'Article 10000'],
+    ];
+    let count = 0;
+    while (Date.now() < until) {
+      const [order, action, title] = sorts[count % sorts.length];
+      const duration = await measure(page, action, title);
+      publish(order, duration);
+      console.log(`${order} : ${duration.toFixed(1)} ms`);
+      count++;
+      sleep(3);
+    }
+    success = count >= sorts.length;
+  } finally {
+    completed.add(success);
+    if (page) await page.close();
   }
-} finally {
-  await browser.close();
 }
 JS
 ) &
 browser_pid=$!
 ```
+
+Le bloc de charge attend les deux processus. Un tri manquant ou un échec de la sonde donne un statut de mesure en erreur. Dans Prometheus ou Grafana Explore, la requête `count_over_time(k6_feed_browser_sort_ms{testid="<identifiant du passage>"}[2m])` en fin de charge doit retourner une série `asc` et une série `desc`, chacune avec au moins un point. Le nom de la jauge et ses labels sont communs aux passages historiques.
 
 ## Archiver les plans et comparer
 

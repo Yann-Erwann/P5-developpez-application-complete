@@ -90,16 +90,16 @@ jobs:
           mise trust mise.toml
           mise install
       - name: Install frontend dependencies
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
         run: mise exec -- npm ci
       - name: Check Angular client types against OpenAPI
         run: mise exec -- npm run check:contract
       - name: Build frontend
         run: mise exec -- npm run build
-      - name: Run frontend tests and coverage
-        env:
-          CHROME_BIN: /usr/bin/google-chrome
+      - name: Run Jest tests and coverage
         run: |
-          mise exec -- npm test -- --watch=false --browsers=ChromeHeadless --code-coverage
+          mise exec -- npm test -- --ci --run-in-band --coverage
           test -s coverage/front/index.html
       - name: Upload frontend coverage
         if: ${{ always() }}

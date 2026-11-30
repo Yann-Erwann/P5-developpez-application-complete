@@ -36,7 +36,7 @@ describe('FeedComponent', () => {
     fixture.nativeElement.querySelector('.pages button:last-child').click();
     request('desc', 1).flush({ items: [], page: 1, size: 20, hasNext: false });
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.pages button:first-child').disabled).toBeFalse();
+    expect(fixture.nativeElement.querySelector('.pages button:first-child').disabled).toBe(false);
     fixture.nativeElement.querySelector('.sort').click();
     request('asc', 0).flush({ items: [], page: 0, size: 20, hasNext: false });
     fixture.detectChanges();
@@ -48,10 +48,11 @@ describe('FeedComponent', () => {
     request('desc', 0).flush({}, { status: 503, statusText: 'Unavailable' });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeTruthy();
-    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     fixture.nativeElement.querySelector('main > button').click();
     request('desc', 0).flush({}, { status: 401, statusText: 'Unauthorized' });
     expect(TestBed.inject(SessionStore).status()).toBe('anonymous');
-    expect(navigate).toHaveBeenCalledOnceWith('/login', { replaceUrl: true });
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith('/login', { replaceUrl: true });
   });
 });

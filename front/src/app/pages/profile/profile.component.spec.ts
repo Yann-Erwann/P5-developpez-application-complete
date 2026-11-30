@@ -59,7 +59,7 @@ describe('ProfileComponent', () => {
 
   it('retains the new identifier after a conflict and redirects if the session expires before retry', () => {
     const profile = loadProfile();
-    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     profile.form.controls.email.setValue('duplicate@example.test');
     profile.save();
     http.expectOne('/api/csrf').flush({ token: 'first' });
@@ -75,7 +75,7 @@ describe('ProfileComponent', () => {
 
   it('validates password changes and requires login after rotation', () => {
     const profile = loadProfile();
-    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     profile.form.patchValue({ newPassword: 'court' });
     profile.save();
     http.expectNone('/api/csrf');
@@ -142,7 +142,7 @@ describe('ProfileComponent', () => {
   });
 
   it('redirects an expired session even when its identity request already succeeded', () => {
-    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     http.expectOne('/api/me').flush(identity);
     http.expectOne('/api/topics?subscribed=true').flush({}, { status: 401, statusText: 'Unauthorized' });
     expect(navigate).toHaveBeenCalledWith('/login', { replaceUrl: true });

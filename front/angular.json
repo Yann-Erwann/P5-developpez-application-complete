@@ -89,19 +89,17 @@
           }
         },
         "test": {
-          "builder": "@angular/build:karma",
+          "builder": "@angular-builders/jest:run",
           "options": {
-            "main": "src/test.ts",
-            "polyfills": ["src/polyfills.ts"],
-            "tsConfig": "tsconfig.spec.json",
-            "karmaConfig": "karma.conf.js",
-            "inlineStyleLanguage": "scss",
-            "assets": ["src/favicon.png", "src/assets"],
-            "styles": [
-              "./node_modules/@angular/material/prebuilt-themes/deeppurple-amber.css",
-              "src/styles/styles.scss"
-            ],
-            "scripts": []
+            "zoneless": false,
+            "config": {
+              "testEnvironment": "jest-preset-angular/environments/jest-jsdom-env",
+              "roots": ["<rootDir>/src"],
+              "collectCoverageFrom": ["src/app/**/*.ts", "!src/app/**/*.spec.ts"],
+              "coverageDirectory": "coverage/front",
+              "coverageReporters": ["html", "text-summary"],
+              "coverageThreshold": { "global": { "lines": 70 } }
+            }
           }
         }
       }
