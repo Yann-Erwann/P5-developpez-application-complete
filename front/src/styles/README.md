@@ -21,6 +21,7 @@ Le seuil mobile de 600 px et les styles communs des cartes et des champs sont d�
 - Utiliser les variables globales pour les valeurs partagées et les mixins Sass lorsque plusieurs composants ont les mêmes déclarations
 - Employer `.sr-only` pour un libellé utile aux technologies d'assistance mais absent du rendu visuel
 - Garder une étiquette visible au-dessus des champs du profil, de l’éditeur et du commentaire pendant la saisie. Associer les messages d’erreur aux champs avec `aria-describedby`
+- Commencer le nom accessible d’une action par son texte visible pour permettre son activation par commande vocale, comme « Trier par date »
 - Conserver le focus visible défini globalement et traiter les états propres au composant, notamment `:disabled`, `[aria-busy]` et `[role="alert"]`
 - Réserver les noms BEM aux blocs dont les éléments et variantes deviennent difficiles à identifier, sans renommer les classes locales uniquement pour suivre une convention
 

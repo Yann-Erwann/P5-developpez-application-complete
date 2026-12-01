@@ -331,8 +331,8 @@ export default async function () {
     await page.waitForFunction(() => document.querySelector('article h2')?.textContent.trim() === 'Article 10000');
     const until = waitForLoad();
     const sorts = [
-      ['asc', 'Trier du plus ancien au plus récent', 'Article 1'],
-      ['desc', 'Trier du plus récent au plus ancien', 'Article 10000'],
+      ['asc', 'Trier par date, du plus ancien au plus récent', 'Article 1'],
+      ['desc', 'Trier par date, du plus récent au plus ancien', 'Article 10000'],
     ];
     let count = 0;
     while (Date.now() < until) {
