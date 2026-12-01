@@ -356,6 +356,126 @@ browser_pid=$!
 
 Le bloc de charge attend les deux processus. Un tri manquant ou un échec de la sonde donne un statut de mesure en erreur. Dans Prometheus ou Grafana Explore, la requête `count_over_time(k6_feed_browser_sort_ms{testid="<identifiant du passage>"}[2m])` en fin de charge doit retourner une série `asc` et une série `desc`, chacune avec au moins un point. Le nom de la jauge et ses labels sont communs aux passages historiques.
 
+## Afficher un essai de sessions et contributions
+
+Pour un essai mixte à un seul palier, le tableau **Fil d’articles** affiche les sessions et contributions dans le résumé si le scénario publie les séries k6 habituelles pendant la charge. Le rapport mixte fournit alors le début du scénario dans `startMs`, la durée de montée dans `rampSeconds` et la durée moyenne d’une itération dans `meanIterationMs`. Les compteurs de départs manqués et d’échecs de vérification couvrent aussi la montée. Le verdict exige zéro pour les deux valeurs.
+
+Le tableau **Sessions et contributions** permet de lire un passage archivé qui contient le bilan k6 et les courbes Spring. Dans les deux cas, le dossier `MDD_BENCH_DIR` doit contenir `results/mixed-metrics.json`, `results/persistence.tsv` et les bornes Unix en secondes dans `started` et `ended`. La commande suivante envoie la synthèse du passage à Prometheus et imprime son lien Grafana.
+
+```bash
+python3 - "$MDD_BENCH_DIR" <<'PY'
+import json
+import os
+import sys
+from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+work = Path(sys.argv[1])
+report = json.loads((work / 'results/mixed-metrics.json').read_text())
+stored = dict(line.split() for line in (work / 'results/persistence.tsv').read_text().splitlines())
+phase, = report['stages']
+operations = phase['byOperation']
+start = int((work / 'started').read_text())
+end = int((work / 'ended').read_text())
+testid = report['testid']
+prometheus_port = os.getenv('MDD_K6_PROMETHEUS_PORT', '9090')
+prometheus = f'http://127.0.0.1:{prometheus_port}'
+if operations['article']['valid'] != int(stored['articles']) or operations['comment']['valid'] != int(stored['comments']):
+    raise ValueError('Les contributions k6 et MySQL diffèrent')
+
+def point(value, *, timestamp_ms=None, **labels):
+    return {
+        'asDouble': value,
+        'timeUnixNano': str((end * 1000 if timestamp_ms is None else timestamp_ms) * 10**6),
+        'attributes': [
+            {'key': key, 'value': {'stringValue': str(content)}}
+            for key, content in {'testid': testid, **labels}.items()
+        ],
+    }
+
+def gauge(name, points):
+    return {'name': name, 'gauge': {'dataPoints': points}}
+
+summary = {'sessions': int(stored['active_sessions']), 'contributors': int(stored['contributors']),
+           'dropped': phase['missed'], 'failures': phase['failures']}
+if phase.get('startMs'):
+    dashboard = 'mdd-k6-feed'
+    feed = operations['feed']
+    window = phase['stableSeconds']
+    reads = phase['offeredReadsPerSecond']
+    writes = phase['offeredWritesPerSecond']
+    started_ms = phase['startMs']
+    plateau_ms = started_ms + report['rampSeconds'] * 1000
+    stop_ms = plateau_ms + phase['seconds'] * 1000
+    planned = reads * phase['seconds']
+    valid = round(feed['stablePerSecond'] * window)
+    workers = report['requestWorkers']
+    series = f'k6_vus{{testid="{testid}",job="k6"}}'
+    query = urlencode({'query': f'max(max_over_time({series}[{end-start+5}s]))', 'time': end})
+    with urlopen(f'{prometheus}/api/v1/query?{query}', timeout=10) as response:
+        [peak] = json.load(response)['data']['result']
+        peak = int(float(peak['value'][1]))
+    values = {
+        'Lectures valides': feed['valid'], 'Débit moyen (lectures/s)': feed['stablePerSecond'],
+        'p95 du passage (ms)': feed['stableP95Ms'], 'Sessions utilisées': summary['sessions'],
+        'Contributeurs distincts': summary['contributors'], 'Articles publiés': int(stored['articles']),
+        'Commentaires publiés': int(stored['comments']), 'Départs manqués': summary['dropped'],
+        'Échecs de vérification': summary['failures'],
+    }
+    status = 'Objectifs atteints' if not (summary['dropped'] or summary['failures']) else 'Objectifs manqués'
+    consigne = f'{reads} lectures/s'
+    metrics = [
+        gauge('k6_feed_run_summary', [point(value, stat=name, revision=report['revision'])
+                                      for name, value in values.items() if value is not None]),
+        gauge('k6_feed_bench_info', [point(1, executor='ramping-arrival-rate',
+                                     profil=f"{summary['sessions']} sessions · {consigne} et {writes:g} contributions/s",
+                                     scenario_version='mixte', vu_prealloues=workers, vu_plafond=workers, vu_pic=peak,
+                                     bench_instance=(work / 'project').read_text().strip(),
+                                     objectifs='Zéro départ manqué et zéro échec de vérification')]),
+        gauge('k6_feed_plateau_info', [point(1, palier='Mixte', consigne=consigne, duree=window,
+                                        flux=f"{planned} → {feed['started']} → {valid}",
+                                        debit=f"{feed['stablePerSecond']:.2f}", p95=feed['stableP95Ms'],
+                                        erreurs=summary['failures'], non_lances=summary['dropped'],
+                                        hors_fenetre=feed['valid'] - valid, bilan=status)]),
+        gauge('k6_feed_plateau_stat', [
+            point(value, scenario='Mixte', stat=stat, consigne=consigne)
+            for stat, value in [('non_lancees', summary['dropped']), ('duree_moyenne_ms', phase['meanIterationMs'])]
+            if value is not None
+        ]),
+        gauge('k6_feed_event', [point(1, timestamp_ms=time, event=label) for time, label in [
+            (started_ms, 'Début de la montée'), (plateau_ms, 'Début du palier mixte'), (stop_ms, 'Fin des départs'),
+        ]]),
+        gauge('k6_feed_target_rate', [point(reads, timestamp_ms=time) for time in range(plateau_ms, stop_ms, 1000)]
+              + [point(0, timestamp_ms=stop_ms)]),
+    ]
+else:
+    dashboard = 'mdd-k6-sessions'
+    rows = []
+    for key, name in [('feed', 'Lectures du fil'), ('article', 'Articles'), ('comment', 'Commentaires')]:
+        op = operations[key]
+        p95 = op['stableP95Ms']
+        rows.append(point(1, operation=name, valides=op['valid'], debit=f"{op['stablePerSecond']:.2f}",
+                          p95=f'{p95:.1f}' if p95 is not None else '—'))
+    metrics = [
+        gauge('mdd_k6_session_summary', [point(value, stat=stat, revision=report['revision'])
+                                         for stat, value in summary.items()]),
+        gauge('mdd_k6_session_operation_info', rows),
+    ]
+body = {'resourceMetrics': [{'scopeMetrics': [{'metrics': metrics}]}]}
+endpoint = f'{prometheus}/api/v1/otlp/v1/metrics'
+request = Request(endpoint, json.dumps(body).encode(), {'Content-Type': 'application/json'})
+with urlopen(request, timeout=10) as response:
+    payload = response.read()
+    rejected = json.loads(payload).get('partialSuccess', {}).get('rejectedDataPoints', 0) if payload else 0
+    if int(rejected):
+        raise RuntimeError('Prometheus a refusé une partie de la synthèse')
+grafana_port = os.getenv('MDD_K6_GRAFANA_PORT', '3000')
+query = urlencode({'var-testid': testid, 'from': (start - 5) * 1000, 'to': (end + 10) * 1000})
+print(f'http://127.0.0.1:{grafana_port}/d/{dashboard}?{query}')
+PY
+```
+
 ## Archiver les plans et comparer
 
 MySQL conserve un exemple du SQL exécuté pour chaque forme de requête. Après la charge, reprendre les deux tris réellement observés dans cette base et exécuter `EXPLAIN ANALYZE` pour chacun. Une sélection ambiguë ou absente fait échouer la commande. Si la requête évolue au point de changer sa forme, vérifier le SQL de la nouvelle révision et adapter le filtre à sa requête de lecture. [Requête du fil](../../main/java/com/openclassrooms/mddapi/publishing/PublishedArticles.java)
