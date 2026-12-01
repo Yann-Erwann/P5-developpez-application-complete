@@ -7,6 +7,8 @@ h1 { margin: 0 0 30px; font-size: var(--mdd-text-heading); }
 .editor { text-align: center; }
 form { width: min(100%, 281px); margin: 0 auto; }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: var(--mdd-space-large); }
+.field { display: grid; gap: var(--mdd-space-small); text-align: start; }
+.field label { font-size: var(--mdd-text-body); font-weight: 500; }
 input, select, textarea { @include ui.outlined-field; width: 100%; padding: 10px; font: inherit; font-size: var(--mdd-text-large); }
 input, select { min-height: 48px; }
 textarea { min-height: 212px; resize: vertical; }

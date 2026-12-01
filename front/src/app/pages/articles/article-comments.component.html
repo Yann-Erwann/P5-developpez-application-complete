@@ -16,8 +16,8 @@
     </nav>
   }
   <form (submit)="$event.preventDefault(); send()" [attr.aria-busy]="sending()">
-    <label class="sr-only" for="comment-body">Votre commentaire</label>
-    <textarea id="comment-body" [formControl]="body" [readOnly]="sending()" placeholder="Écrivez ici votre commentaire"
+    <label for="comment-body">Votre commentaire</label>
+    <textarea id="comment-body" [formControl]="body" [readOnly]="sending()"
       [attr.aria-invalid]="body.touched && body.invalid"
       [attr.aria-describedby]="body.touched && body.invalid ? 'comment-validation' : null"></textarea>
     <button type="submit" aria-label="Envoyer le commentaire" [attr.aria-disabled]="sending() || loading()">

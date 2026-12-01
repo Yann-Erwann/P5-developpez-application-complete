@@ -50,7 +50,12 @@ jobs:
       - name: Verify HTTPS and direct navigation
         run: |
           docker compose -f docker/compose.yaml exec -T web cat /data/caddy/pki/authorities/local/root.crt > "$RUNNER_TEMP/mdd-ca.crt"
-          curl --cacert "$RUNNER_TEMP/mdd-ca.crt" --fail --silent --show-error -H 'Accept: text/html' "$MDD_E2E_BASE_URL/register" | grep -F '<app-root>'
+          curl --cacert "$RUNNER_TEMP/mdd-ca.crt" --fail --silent --show-error -H 'Accept: text/html' \
+            --dump-header "$RUNNER_TEMP/mdd-page.headers" "$MDD_E2E_BASE_URL/register" | grep -F '<app-root>'
+          tr -d '\r' < "$RUNNER_TEMP/mdd-page.headers" > "$RUNNER_TEMP/mdd-page.headers.txt"
+          grep -Fxi "Content-Security-Policy: frame-ancestors 'none'" "$RUNNER_TEMP/mdd-page.headers.txt"
+          grep -Fxi 'X-Frame-Options: DENY' "$RUNNER_TEMP/mdd-page.headers.txt"
+          grep -Fxi 'X-Content-Type-Options: nosniff' "$RUNNER_TEMP/mdd-page.headers.txt"
       - name: Verify API withdrawal and recovery during a database outage
         shell: bash
         run: |

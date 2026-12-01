@@ -1,0 +1,287 @@
+{
+  "uid": "mdd-k6-sessions",
+  "title": "MDD · k6 · Sessions et contributions",
+  "schemaVersion": 39,
+  "editable": false,
+  "tags": [
+    "mdd",
+    "k6"
+  ],
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "testid",
+        "label": "Exécution k6",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "mdd-k6-prometheus"
+        },
+        "query": "label_values(mdd_k6_session_summary, testid)",
+        "refresh": 2,
+        "sort": 2
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Sessions utilisées",
+      "description": "Sessions distinctes sollicitées pendant la charge et comptées dans MySQL.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        }
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "expr": "last_over_time(mdd_k6_session_summary{testid=\"$testid\",stat=\"sessions\"}[$__range])"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Contributeurs distincts",
+      "description": "Auteurs distincts des articles et commentaires de cet essai dans MySQL.",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        }
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "expr": "last_over_time(mdd_k6_session_summary{testid=\"$testid\",stat=\"contributors\"}[$__range])"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Départs manqués",
+      "description": "Total k6 des itérations non lancées sur le palier complet.",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        }
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "expr": "last_over_time(mdd_k6_session_summary{testid=\"$testid\",stat=\"dropped\"}[$__range])"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Échecs de vérification",
+      "description": "Total des opérations dont la réponse n’a pas satisfait les vérifications k6.",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        }
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "expr": "last_over_time(mdd_k6_session_summary{testid=\"$testid\",stat=\"failures\"}[$__range])"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Résultats k6 par opération",
+      "type": "table",
+      "description": "Les volumes couvrent le palier complet. Le débit et le p95 sont mesurés après stabilisation.",
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 24,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "expr": "last_over_time(mdd_k6_session_operation_info{testid=\"$testid\"}[$__range])"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true,
+              "__name__": true,
+              "testid": true,
+              "job": true,
+              "instance": true,
+              "mdd_k6_session_operation_info": true
+            },
+            "indexByName": {
+              "operation": 0,
+              "valides": 1,
+              "debit": 2,
+              "p95": 3
+            },
+            "renameByName": {
+              "operation": "Opération",
+              "valides": "Opérations valides",
+              "debit": "Débit (op/s)",
+              "p95": "p95 (ms)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Lectures Spring par seconde",
+      "description": "Réponses HTTP 200 de GET /api/feed sur des fenêtres de 20 secondes.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "reqps"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_server_requests_seconds_count{job=\"mdd-feed-api\",testid=\"$testid\",uri=\"/api/feed\",method=\"GET\",status=\"200\"}[20s]))",
+          "legendFormat": "GET /api/feed",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "p95 du fil côté Spring",
+      "description": "Réponses HTTP 200 de GET /api/feed sur des fenêtres de 20 secondes.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mdd-k6-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "ms"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1000 * histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"mdd-feed-api\",testid=\"$testid\",uri=\"/api/feed\",method=\"GET\",status=\"200\"}[20s])))",
+          "legendFormat": "GET /api/feed",
+          "range": true
+        }
+      ]
+    }
+  ]
+}

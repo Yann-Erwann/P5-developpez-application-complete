@@ -65,7 +65,7 @@
     {
       "id": 4,
       "title": "Résumé de l’exécution · ${revision}",
-      "description": "Valeurs du rapport metrics.json pour le passage complet. La durée du débit est le dénominateur de la moyenne.",
+      "description": "Synthèse du rapport k6. La durée du débit est le dénominateur de la moyenne. En mode mixte, les lectures du résumé couvrent le palier après la montée en charge et les sessions et contributions sont vérifiées dans MySQL.",
       "type": "stat",
       "gridPos": {
         "x": 0,
@@ -537,7 +537,7 @@
     {
       "id": 22,
       "title": "Départs manqués",
-      "description": "Compteur natif dropped_iterations de k6 sur tout le palier à débit imposé. Résultat publié en fin de test.",
+      "description": "Compteur natif dropped_iterations de k6 sur tout le scénario à débit imposé, montée en charge comprise. Résultat publié en fin de test.",
       "type": "stat",
       "gridPos": {
         "x": 14,
@@ -586,7 +586,7 @@
     {
       "id": 23,
       "title": "Durée moyenne d’itération",
-      "description": "Moyenne k6 des itérations complètes du scénario. Elle comprend la lecture et sa validation. Résultat publié en fin de test.",
+      "description": "Moyenne k6 des itérations complètes du scénario. Elle comprend chaque opération et sa vérification. Résultat publié en fin de test.",
       "type": "stat",
       "gridPos": {
         "x": 19,
@@ -704,7 +704,7 @@
           }
         }
       ],
-      "description": "Les trois volumes portent sur la fenêtre stable. Elle commence cinq secondes après le début du palier et se termine avec les départs prévus. Les créneaux non lancés sont estimés à partir de la consigne dans cette fenêtre. Le p95 porte sur les lectures valides terminées dans la fenêtre.",
+      "description": "Les volumes et le p95 des lectures portent sur la fenêtre stable après l’échauffement. En mode mixte, les départs manqués et les échecs de vérification couvrent également la montée en charge.",
       "fieldConfig": {
         "defaults": {},
         "overrides": [

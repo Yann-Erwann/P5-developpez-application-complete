@@ -25,6 +25,11 @@ import /etc/caddy/monitoring/sites*.caddy
 	}
 
 	handle {
+		header {
+			Content-Security-Policy "frame-ancestors 'none'"
+			X-Frame-Options DENY
+			X-Content-Type-Options nosniff
+		}
 		root * /srv/mdd
 		@navigation header Accept *text/html*
 		try_files @navigation {path} /index.html

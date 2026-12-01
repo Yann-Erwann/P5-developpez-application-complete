@@ -22,10 +22,10 @@ describe('Fil personnel', () => {
         if (format.mobile) expect(second.top).to.be.at.least(first.bottom);
         else expect(second.top).to.equal(first.top);
       });
-      cy.getByRole('button', { name: 'Trier du plus ancien au plus récent' }).focus();
+      cy.getByRole('button', { name: 'Trier par date, du plus ancien au plus récent' }).focus();
       cy.press(Cypress.Keyboard.Keys.SPACE);
       expectTitles('Java ancien', 'Java récent');
-      cy.getByRole('button', { name: 'Trier du plus récent au plus ancien' }).focus();
+      cy.getByRole('button', { name: 'Trier par date, du plus récent au plus ancien' }).focus();
       cy.press(Cypress.Keyboard.Keys.SPACE);
       expectTitles('Java récent', 'Java ancien');
       cy.window().should(win => {
