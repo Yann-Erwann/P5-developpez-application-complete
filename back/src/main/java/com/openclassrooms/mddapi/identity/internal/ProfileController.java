@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.NonNull;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
@@ -108,7 +109,7 @@ class ProfileController {
      * @param status statut HTTP obtenu lors de la lecture ou de la modification
      * @return réponse contenant le problème générique associé au statut
      */
-    private static ResponseEntity<ProblemDetail> problem(HttpStatusCode status) {
+    private static ResponseEntity<ProblemDetail> problem(@NonNull HttpStatusCode status) {
         return ResponseEntity.status(status).cacheControl(CacheControl.noStore()).body(ProblemDetail.forStatus(status));
     }
 }
