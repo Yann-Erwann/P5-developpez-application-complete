@@ -4,7 +4,7 @@
   <div class="toolbar">
     <a class="create" routerLink="/articles/new">Créer un article</a>
     <button type="button" class="sort" [disabled]="state() === 'loading'" (click)="toggleOrder()"
-      [attr.aria-label]="order() === 'desc' ? 'Trier du plus ancien au plus récent' : 'Trier du plus récent au plus ancien'">
+      [attr.aria-label]="order() === 'desc' ? 'Trier par date, du plus ancien au plus récent' : 'Trier par date, du plus récent au plus ancien'">
       Trier par date <img src="assets/ui/feed-sort.svg" alt="" [class.ascending]="order() === 'asc'">
     </button>
   </div>

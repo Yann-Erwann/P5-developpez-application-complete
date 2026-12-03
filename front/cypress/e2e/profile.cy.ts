@@ -52,7 +52,12 @@ describe('Profil', () => {
         username().type(member.username + '-bis');
         cy.press(Cypress.Keyboard.Keys.TAB);
         email().should('be.focused').clear();
+        cy.press(Cypress.Keyboard.Keys.TAB);
+        email().should('have.attr', 'aria-invalid', 'true');
+        email().should('have.attr', 'aria-describedby', 'profile-email-error');
+        cy.get('#profile-email-error').should('be.visible').and('contain.text', 'adresse e-mail valide');
         email().type(newEmail);
+        email().should('not.have.attr', 'aria-describedby');
         save();
         cy.get('form').getByRole('status', { native: false }).should('be.visible').and('contain.text', 'sauvegardé');
         cy.reload();

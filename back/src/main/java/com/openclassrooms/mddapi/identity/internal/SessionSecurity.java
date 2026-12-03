@@ -109,7 +109,7 @@ class SessionSecurity {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.GET, "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
                 .requestMatchers(new AndRequestMatcher(EndpointRequest.to("prometheus"),
-                    request -> HttpMethod.GET.matches(request.getMethod()))).permitAll()
+                    request -> HttpMethod.GET.name().equals(request.getMethod()))).permitAll()
                 .anyRequest().denyAll())
             .build();
     }

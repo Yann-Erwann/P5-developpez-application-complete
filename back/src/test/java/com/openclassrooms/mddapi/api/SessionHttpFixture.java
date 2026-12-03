@@ -178,7 +178,7 @@ abstract class SessionHttpFixture {
         assertThat(report.getMessages())
                 .as("OpenAPI %s %s → %d", request.method(), path, response.statusCode())
                 .filteredOn(message -> message.getLevel() == ValidationReport.Level.ERROR)
-                .extracting(ValidationReport.Message::getKey)
+                .extracting(message -> message.getKey())
                 .isEmpty();
         return response;
     }
