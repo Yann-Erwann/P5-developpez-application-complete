@@ -3,19 +3,19 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "ng serve",
+      "name": "Angular (HTTPS)",
       "type": "pwa-chrome",
       "request": "launch",
       "preLaunchTask": "npm: start",
-      "url": "http://localhost:4200/"
+      "url": "https://localhost:4200/"
     },
     {
       "name": "Jest",
       "type": "node",
       "request": "launch",
       "cwd": "${workspaceFolder}",
-      "program": "${workspaceFolder}/node_modules/@angular/cli/bin/ng.js",
-      "args": ["test", "--run-in-band"],
+      "program": "${workspaceFolder}/node_modules/@angular-devkit/architect/bin/cli.js",
+      "args": ["front:test", "--run-in-band"],
       "console": "integratedTerminal"
     }
   ]

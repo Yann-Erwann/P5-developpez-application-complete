@@ -2,12 +2,11 @@
   "name": "front",
   "version": "0.0.0",
   "scripts": {
-    "ng": "ng",
-    "start": "ng serve",
-    "build": "ng build",
+    "start": "architect front:serve:development",
+    "build": "architect front:build:production",
     "check:contract": "openapi-typescript ../back/openapi.yaml -o out-tsc/openapi/types.d.ts && tsc -p tsconfig.contract.json",
-    "watch": "ng build --watch --configuration development",
-    "test": "ng test",
+    "watch": "architect front:build:development --watch",
+    "test": "architect front:test",
     "e2e:registration:cypress": "npm run e2e:cypress -- --spec cypress/e2e/registration.cy.ts",
     "e2e:cypress": "tsc -p cypress/tsconfig.json && cypress run"
   },
@@ -30,8 +29,8 @@
   },
   "devDependencies": {
     "@angular-builders/jest": "21.0.4",
+    "@angular-devkit/architect": "0.2102.31",
     "@angular/build": "21.2.31",
-    "@angular/cli": "21.2.31",
     "@angular/compiler-cli": "21.2.26",
     "@types/jest": "30.0.0",
     "@types/node": "22.20.7",

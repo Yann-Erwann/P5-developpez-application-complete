@@ -109,6 +109,8 @@ En fonctionnement normal, les deux sondes renvoient `UP` et HTTP 200. Si MySQL s
    mise exec -- npm start
    ```
 
+Depuis `front/`, `npm start`, `npm run build`, `npm run watch` et `npm test` lancent les cibles de `angular.json` avec Angular Architect 21. Le projet utilise le profil de production pour `npm run build`. Les commandes de génération et de migration de la CLI `ng` nécessitent un outillage distinct. Pour utiliser les configurations de débogage Angular et Jest dans VS Code, ouvrir le dossier `front/` comme espace de travail.
+
 Pour arrêter MySQL en conservant le volume, exécuter `docker compose -f docker/compose.yaml stop mysql` depuis la racine. La commande `up` ci-dessus réutilise le volume et les comptes.
 
 **TypeScript dans VS Code.** Ouvrir la racine du dépôt puis, après `npm ci` dans `front/`, ouvrir un fichier `.ts`. Dans la palette, lancer `TypeScript: Select TypeScript Version` et choisir `Use Workspace Version`. La version attendue est celle du [manifeste Angular](front/package.json), soit 5.9.3 pour cette remise.
