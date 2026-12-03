@@ -19,7 +19,7 @@ COPY front/package.json front/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm CYPRESS_INSTALL_BINARY=0 npm ci --no-audit --no-fund
 COPY front/angular.json front/tsconfig.json front/tsconfig.app.json ./
 COPY front/src/ src/
-RUN npm run build -- --configuration production
+RUN npm run build
 
 FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS web
 COPY docker/Caddyfile /etc/caddy/Caddyfile
