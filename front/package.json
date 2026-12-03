@@ -7,7 +7,9 @@
     "build": "ng build",
     "check:contract": "openapi-typescript ../back/openapi.yaml -o out-tsc/openapi/types.d.ts && tsc -p tsconfig.contract.json",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "e2e:registration:cypress": "npm run e2e:cypress -- --spec cypress/e2e/registration.cy.ts",
+    "e2e:cypress": "tsc -p cypress/tsconfig.json && cypress run"
   },
   "private": true,
   "dependencies": {
@@ -27,23 +29,30 @@
     "zone.js": "~0.15.1"
   },
   "devDependencies": {
+    "@angular-builders/jest": "21.0.4",
     "@angular/build": "21.2.31",
     "@angular/cli": "21.2.31",
     "@angular/compiler-cli": "21.2.26",
-    "@playwright/test": "1.65.1",
-    "@types/jasmine": "~4.0.0",
+    "@types/jest": "30.0.0",
     "@types/node": "22.20.7",
-    "jasmine-core": "~4.2.0",
-    "karma": "~6.4.0",
-    "karma-chrome-launcher": "~3.1.0",
-    "karma-coverage": "~2.2.0",
-    "karma-jasmine": "~5.1.0",
-    "karma-jasmine-html-reporter": "~2.0.0",
+    "cypress": "16.4.0",
+    "jest": "30.5.2",
     "openapi-typescript": "7.13.0",
     "typescript": "5.9.3"
   },
   "overrides": {
     "glob@13": "14.0.6",
-    "minimatch@10": "11.0.9"
+    "minimatch@10": "11.0.9",
+    "test-exclude": {
+      "glob": "14.0.6"
+    },
+    "sockjs": {
+      "uuid": "11.1.1",
+      "websocket-driver": "0.8.3"
+    },
+    "http-proxy-middleware@3.0.7": "3.0.11",
+    "@angular-devkit/build-angular": {
+      "terser": "5.51.4"
+    }
   }
 }

@@ -7,7 +7,7 @@ import { RegisterComponent } from './register.component';
 describe('RegisterComponent', () => {
   let fixture: ComponentFixture<RegisterComponent>;
   let http: HttpTestingController;
-  let navigate: jasmine.Spy;
+  let router: Router;
   const account = { username: '\u00a0Alice@MDD\u001e', email: 'alice@example.test', password: ' TrèsBien8! ' };
 
   beforeEach(async () => {
@@ -16,7 +16,8 @@ describe('RegisterComponent', () => {
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
-    navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    router = TestBed.inject(Router);
+    jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     fixture = TestBed.createComponent(RegisterComponent);
     fixture.detectChanges();
   });
@@ -36,21 +37,21 @@ describe('RegisterComponent', () => {
     const password = fixture.componentInstance.form.controls.password;
     for (const invalid of ['Abcde1🦊', 'ABCDEFG8!', 'abcdefg8!', 'Abcdefgh!', 'Abcdefg8 ', 'a'.repeat(1024) + 'A1!']) {
       password.setValue(invalid);
-      expect(password.invalid).withContext(invalid.slice(0, 12)).toBeTrue();
+      expect(password.invalid).toBe(true);
     }
     password.setValue('Éfrançais٢🔒');
-    expect(password.valid).toBeTrue();
+    expect(password.valid).toBe(true);
   });
 
   it('accepts Unicode usernames up to 64 code points', () => {
     const username = fixture.componentInstance.form.controls.username;
     username.setValue('ليلى');
-    expect(username.valid).toBeTrue();
+    expect(username.valid).toBe(true);
     username.setValue('🦊'.repeat(64));
-    expect(username.valid).toBeTrue();
+    expect(username.valid).toBe(true);
     for (const invalid of ['🦊'.repeat(65), 'nom\u0000invalide', 'pseudo\u202e', 'pseudo\u2066']) {
       username.setValue(invalid);
-      expect(username.invalid).toBeTrue();
+      expect(username.invalid).toBe(true);
     }
   });
 
@@ -65,7 +66,8 @@ describe('RegisterComponent', () => {
     expect(request.request.body).toEqual({ ...account, username: 'Alice@MDD' });
     request.flush({ id: 7, username: 'Alice@MDD' }, { status: 201, statusText: 'Created' });
     expect(page.form.controls.password.value).toBe('');
-    expect(navigate).toHaveBeenCalledOnceWith('/login', { replaceUrl: true, info: 'account-created' });
+    expect(router.navigateByUrl).toHaveBeenCalledTimes(1);
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/login', { replaceUrl: true, info: 'account-created' });
     http.expectNone('/api/session');
   });
 
@@ -79,8 +81,8 @@ describe('RegisterComponent', () => {
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toBe(
       'Ce nom d’utilisateur ou cette adresse e-mail est déjà utilisé.',
     );
-    expect(page.busy()).toBeFalse();
-    expect(navigate).not.toHaveBeenCalled();
+    expect(page.busy()).toBe(false);
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
     page.form.controls.username.setValue('Other');
     page.submit();
     http.expectOne('/api/csrf').flush({ token: 'new-token' });
@@ -99,7 +101,7 @@ describe('RegisterComponent', () => {
     page.submit();
     const pending = http.expectOne('/api/csrf');
     fixture.destroy();
-    expect(pending.cancelled).toBeTrue();
+    expect(pending.cancelled).toBe(true);
     http.expectNone('/api/users');
   });
 
@@ -122,8 +124,8 @@ describe('RegisterComponent', () => {
       http.expectOne('/api/users').flush({}, {
         status: 429, statusText: 'Too Many Requests', headers: header ? { 'Retry-After': header } : undefined,
       });
-      expect(page.error()).withContext('Retry-After ' + header).toContain(message);
+      expect(page.error()).toContain(message);
     }
-    expect(navigate).not.toHaveBeenCalled();
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 });

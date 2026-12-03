@@ -8,7 +8,7 @@ import { TopicsComponent } from './topics.component';
 describe('TopicsComponent', () => {
   let fixture: ComponentFixture<TopicsComponent>;
   let http: HttpTestingController;
-  let navigate: jasmine.Spy;
+  let router: Router;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -16,7 +16,8 @@ describe('TopicsComponent', () => {
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
-    navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    router = TestBed.inject(Router);
+    jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     fixture = TestBed.createComponent(TopicsComponent);
     fixture.detectChanges();
   });
@@ -35,7 +36,7 @@ describe('TopicsComponent', () => {
     expect(cards[0].textContent).toContain('Déjà abonné');
     expect(cards[0].querySelector('p')?.textContent).toBe('<em>Texte</em>');
     expect(cards[1].textContent).toContain('S’abonner');
-    expect(cards[0].querySelector('button')?.disabled).toBeTrue();
+    expect(cards[0].querySelector('button')?.disabled).toBe(true);
     expect(TestBed.inject(SessionStore).status()).toBe('authenticated');
   });
 
@@ -49,10 +50,10 @@ describe('TopicsComponent', () => {
     const request = http.expectOne({ url: '/api/me/subscriptions/8', method: 'PUT' });
     expect(request.request.headers.get('X-CSRF-TOKEN')).toBe('write-token');
     expect(request.request.body).toBeNull();
-    expect(fixture.componentInstance.topics()[0].subscribed).toBeFalse();
+    expect(fixture.componentInstance.topics()[0].subscribed).toBe(false);
     request.flush(null, { status: 204, statusText: 'No Content' });
     fixture.detectChanges();
-    expect(button.disabled).toBeTrue();
+    expect(button.disabled).toBe(true);
     expect(button.textContent).toContain('Déjà abonné');
     expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain('Web');
   });
@@ -66,11 +67,11 @@ describe('TopicsComponent', () => {
     http.expectOne('/api/me/subscriptions/8').flush({}, { status: 503, statusText: 'Unavailable' });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('article [role="alert"]').textContent).toContain('réessayer');
-    expect(button.disabled).toBeFalse();
+    expect(button.disabled).toBe(false);
     button.click();
     http.expectOne('/api/csrf').flush({ token: 'next' });
     http.expectOne('/api/me/subscriptions/8').flush({}, { status: 401, statusText: 'Unauthorized' });
-    expect(navigate).toHaveBeenCalledWith('/login', { replaceUrl: true });
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/login', { replaceUrl: true });
   });
 
   it('distinguishes a server failure from an empty catalog after retry', () => {
@@ -85,7 +86,8 @@ describe('TopicsComponent', () => {
 
   it('redirects to login when the session is missing or expired', () => {
     http.expectOne('/api/topics').flush({}, { status: 401, statusText: 'Unauthorized' });
-    expect(navigate).toHaveBeenCalledOnceWith('/login', { replaceUrl: true });
+    expect(router.navigateByUrl).toHaveBeenCalledTimes(1);
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/login', { replaceUrl: true });
     expect(TestBed.inject(SessionStore).status()).toBe('anonymous');
   });
 
@@ -93,6 +95,9 @@ describe('TopicsComponent', () => {
     http.expectOne('/api/topics').flush([
       { id: 7, name: 'Java', description: 'Langage', subscribed: true },
     ]);
+    // jsdom does not implement the native dialog close operation.
+    const menu: HTMLDialogElement = fixture.nativeElement.querySelector('#navigation-menu');
+    menu.close = jest.fn();
     fixture.nativeElement.querySelector('.desktop-nav .logout').click();
     http.expectOne('/api/csrf').flush({ token: 'current-session-token' });
     const logout = http.expectOne({ url: '/api/session', method: 'DELETE' });
@@ -101,6 +106,7 @@ describe('TopicsComponent', () => {
     http.expectOne('/api/csrf').flush({ token: 'new-token' });
     expect(fixture.componentInstance.topics()).toEqual([]);
     expect(TestBed.inject(SessionStore).status()).toBe('anonymous');
-    expect(navigate).toHaveBeenCalledOnceWith('/login', { replaceUrl: true });
+    expect(router.navigateByUrl).toHaveBeenCalledTimes(1);
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/login', { replaceUrl: true });
   });
 });
