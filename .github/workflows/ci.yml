@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Validate OpenAPI structure, references and examples
-        uses: oasdiff/oasdiff-action/validate@533dbf3adf9462a3f4fe58bd61231c977d837342 # v0.2.3
+        uses: oasdiff/oasdiff-action/validate@4fc02a4f34e165ff69cb89d6f3e3794f6afeeb7a # v0.2.5
         with:
           spec: back/openapi.yaml
           fail-on: INFO
